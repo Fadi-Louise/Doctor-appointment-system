@@ -271,7 +271,7 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
         </label>
         <label>
           {t('admin.phone')}
-          <input name="phone_number" value={form.phone_number} onChange={update} pattern="\d{8}" required />
+          <input name="phone_number" value={form.phone_number} onChange={update} placeholder="+963 949273589" pattern="\+[1-9][\d\s-]{7,20}" required />
         </label>
       </div>
       <div className="form-row">

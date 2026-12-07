@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { sendJson } from '../api.js';
-import ReviewForm from './ReviewForm.jsx';
+import RecordsPanel from './RecordsPanel.jsx';
 
 // Mirrors TRANSITIONS in backend/utils/appointmentRules.js; the server enforces it
 const NEXT_STATUSES = {
@@ -162,9 +162,12 @@ export default function AppointmentDetail() {
         <p className="muted">{t('appt.final')}</p>
       )}
 
-      {isPatient && appointment.status === 'completed' && (
-        <ReviewForm patientId={appointment.patient_id} doctorId={appointment.doctor_id} />
-      )}
+      <div className="card appt-qr">
+        <img src={`/api/appointments/qr/${appointment.id}`} alt={t('appt.qrAlt')} width="180" height="180" />
+        <p className="muted">{t('appt.qrHint')}</p>
+      </div>
+
+      {!isPatient && <RecordsPanel appointmentId={appointment.id} />}
     </section>
   );
 }

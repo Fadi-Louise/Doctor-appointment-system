@@ -16,7 +16,7 @@ export default function App() {
     <div className="site">
       <header className="site-header">
         <div className="container nav-bar">
-          <NavLink to="/" className="brand">MedSync <span>{lang === 'ar' ? 'عيادة' : 'Clinic'}</span></NavLink>
+          <NavLink to="/" className="brand">MedSync <span>{lang === 'ar' ? 'مستشفى' : 'Hospital'}</span></NavLink>
           <nav className="nav-links" aria-label={t('nav.toggle')}>
             <NavLink to="/">{t('nav.home')}</NavLink>
             <NavLink to="/doctors">{t('nav.doctors')}</NavLink>

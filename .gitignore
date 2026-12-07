@@ -4,3 +4,4 @@ frontend/web/dist
 /db/config.js
 /db/db.js
 /db/dbPool.js
+backend/uploads/

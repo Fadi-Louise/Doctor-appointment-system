@@ -114,6 +114,23 @@ INSERT INTO `patients` (`id`, `first_name`, `last_name`, `email`, `phone_number`
 	(2, 'Bob', 'Brown', 'bobbrown@example.com', '444-555-6666', '1985-10-20', 2, 'hashedpassword4');
 /*!40000 ALTER TABLE `patients` ENABLE KEYS */;
 
+-- Medical records uploaded by doctors (files are stored outside the public folder)
+CREATE TABLE IF NOT EXISTS `medical_records` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `appointment_id` int(11) NOT NULL,
+  `doctor_id` int(11) NOT NULL,
+  `original_name` varchar(255) NOT NULL,
+  `stored_name` varchar(64) NOT NULL,
+  `mime_type` varchar(100) NOT NULL,
+  `size` int(11) NOT NULL,
+  `uploaded_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `medical_records_ibfk_1` (`appointment_id`),
+  KEY `medical_records_ibfk_2` (`doctor_id`),
+  CONSTRAINT `medical_records_ibfk_1` FOREIGN KEY (`appointment_id`) REFERENCES `appointments` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `medical_records_ibfk_2` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Dumping structure for table doctor_appointments.reviews
 CREATE TABLE IF NOT EXISTS `reviews` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

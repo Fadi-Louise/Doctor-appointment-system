@@ -9,14 +9,31 @@ const EMPTY_FORM = {
   email: '',
   phone_number: '',
   date_of_birth: '',
-  appointment_datetime: '',
   reason: '',
+};
+
+const pad = (n) => String(n).padStart(2, '0');
+const TIMES = Array.from({ length: 16 }, (_, i) => {
+  const minutes = 9 * 60 + i * 30;
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+});
+const todayString = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+const nowTime = () => {
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
 export default function Booking() {
   const { slug } = useParams();
   const { t, lang } = useLanguage();
   const doctor = useApi(`/book/${encodeURIComponent(slug)}`);
+  const [day, setDay] = useState(todayString);
+  const [time, setTime] = useState('');
+  const availability = useApi(`/api/public/doctors/${encodeURIComponent(slug)}/availability?date=${day}`);
+  const booked = new Set(availability.data?.booked ?? []);
   const [form, setForm] = useState(EMPTY_FORM);
   const [status, setStatus] = useState({ submitting: false, error: '', result: null });
 
@@ -24,11 +41,16 @@ export default function Booking() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (!time) {
+      setStatus({ submitting: false, error: t('booking.pickSlot'), result: null });
+      return;
+    }
     setStatus({ submitting: true, error: '', result: null });
-    const response = await postJson(`/book/${encodeURIComponent(slug)}`, form);
+    const response = await postJson(`/book/${encodeURIComponent(slug)}`, { ...form, appointment_datetime: `${day}T${time}` });
     if (response.ok) {
       setStatus({ submitting: false, error: '', result: response.data });
       setForm(EMPTY_FORM);
+      setTime('');
     } else {
       setStatus({ submitting: false, error: response.data.error || t('booking.error'), result: null });
     }
@@ -87,17 +109,45 @@ export default function Booking() {
         </label>
         <label>
           {t('booking.phone')}
-          <input type="tel" name="phone_number" value={form.phone_number} onChange={update} required />
+          <input type="tel" name="phone_number" placeholder="+963 949273589" value={form.phone_number} onChange={update} required />
         </label>
         <div className="form-row">
           <label>
             {t('booking.dob')}
             <input type="date" name="date_of_birth" value={form.date_of_birth} onChange={update} required />
           </label>
+        </div>
+        <div className="slot-section">
           <label>
             {t('booking.when')}
-            <input type="datetime-local" name="appointment_datetime" value={form.appointment_datetime} onChange={update} required />
+            <input type="date" min={todayString()} value={day} onChange={(e) => { setDay(e.target.value); setTime(''); }} required />
           </label>
+          <div className="slot-grid" role="group" aria-label={t('booking.when')}>
+            {TIMES.map((slot) => {
+              const taken = booked.has(slot);
+              const past = day === todayString() && slot <= nowTime();
+              const disabled = taken || past;
+              const classes = ['slot', taken && 'slot-taken', time === slot && 'slot-selected'].filter(Boolean).join(' ');
+              return (
+                <button
+                  type="button"
+                  key={slot}
+                  className={classes}
+                  disabled={disabled}
+                  aria-pressed={time === slot}
+                  onClick={() => setTime(slot)}
+                >
+                  {slot}
+                  {taken && <span className="slot-tag">{t('booking.slotTaken')}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <div className="slot-legend">
+            <span><i className="legend-dot legend-free" />{t('booking.slotFree')}</span>
+            <span><i className="legend-dot legend-taken" />{t('booking.slotTaken')}</span>
+            <span><i className="legend-dot legend-selected" />{t('booking.slotSelected')}</span>
+          </div>
         </div>
         <label>
           {t('booking.reason')}

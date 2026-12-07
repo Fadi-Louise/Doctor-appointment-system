@@ -72,6 +72,7 @@ const addresses = require("./routes/address.route");
 const doctor_specialties = require("./routes/doctor_specialties.route");
 const appointments = require("./routes/appointment.route");
 const reviews = require("./routes/review.route");
+const medicalRecords = require("./routes/medicalRecord.route");
 const bookings = require("./routes/booking.route");
 const publicApi = require("./routes/public.route");
 const authApi = require("./routes/auth.route");
@@ -86,6 +87,7 @@ app.use("/api/addresses", addresses);
 app.use("/api/doctorSpecialties", doctor_specialties);
 app.use("/api/appointments", appointments);
 app.use("/api/reviews", reviews);
+app.use("/api/records", medicalRecords);
 app.use("/api/public", publicApi);
 app.use('/api/admin', adminApi);
 

@@ -134,7 +134,7 @@ Notes:
 
 - `routes/appointment.route.js` has a duplicate `module.exports`.
 - `/book/:slug` has no CSRF protection or rate limiting. A `409` on a registered email reveals that an account exists.
-- The WhatsApp default country code (`DEFAULT_COUNTRY_CODE`) must be set for your clinic. Numbers are not checked against WhatsApp.
+- The WhatsApp default country code (`DEFAULT_COUNTRY_CODE`) must be set for your hospital. Numbers are not checked against WhatsApp.
 - Doctor and patient profile updates require the password to be re-sent.
 - `npm audit` reports findings that have not been reviewed.
 
@@ -154,7 +154,7 @@ Access levels: "admin" means an admin session or token. "owner" means the patien
 ### Public Booking
 
 - Booking page: `GET /book/:slug` (public). Each doctor has a slug such as `dr-john-doe` (a `-2`, `-3` suffix is added when the name is taken). Unknown slugs get `404`.
-- Book: `POST /book/:slug` (public) with `first_name`, `last_name`, `email`, `phone_number` (8 digits), `date_of_birth`, `appointment_datetime` (future, local time) and an optional `reason`. The appointment is created as `pending` for the clinic to confirm.
+- Book: `POST /book/:slug` (public) with `first_name`, `last_name`, `email`, `phone_number` (international format, e.g. `+963 949273589`), `date_of_birth`, `appointment_datetime` (future, local time) and an optional `reason`. The appointment is created as `pending` for the hospital to confirm.
 - Errors: `400` for invalid input (the form is shown again with the values kept), `404` for an unknown doctor, `409` if the slot is taken or the email belongs to a registered account.
 
 ### Patients

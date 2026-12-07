@@ -1,4 +1,5 @@
 const { body, validationResult } = require('express-validator');
+const { phoneCheck } = require('./phone');
 
 const DoctorValidator = [
     
@@ -11,10 +12,7 @@ const DoctorValidator = [
     body('email').exists().isEmail().
         withMessage('Email is required and correct format is required'),
 
-    // assuming we are in Lebanon
-    body('phone_number')
-        .exists().withMessage('Phone number is required')
-        .matches(/^[0-9]{8}$/).withMessage('Phone number must be exactly 8 digits'),
+    phoneCheck('phone_number'),
 
     body('date_of_birth')
         .exists().withMessage('Date of birth is required')

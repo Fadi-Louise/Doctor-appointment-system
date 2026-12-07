@@ -1,4 +1,5 @@
 const { body } = require('express-validator');
+const { phoneCheck } = require('./phone');
 
 // Checks for the public booking form. The service reads the result, so errors re-render the form.
 const BookingChecks = [
@@ -8,8 +9,7 @@ const BookingChecks = [
 
     body('email').trim().isEmail().withMessage('A valid email is required'),
 
-    body('phone_number')
-        .matches(/^[0-9]{8}$/).withMessage('Phone number must be exactly 8 digits'),
+    phoneCheck('phone_number'),
 
     body('date_of_birth')
         .matches(/^\d{4}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$/)

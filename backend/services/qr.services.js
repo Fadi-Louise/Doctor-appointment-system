@@ -28,7 +28,7 @@ const getDoctorBookingQr = async (req, res, next) => {
     }
 };
 
-// QR for an appointment. It encodes a signed verification link for clinic staff.
+// QR for an appointment. It encodes a signed verification link for hospital staff.
 const getAppointmentQr = async (req, res, next) => {
     try {
         const appointment = await Appointment.findByPk(req.params.id);
