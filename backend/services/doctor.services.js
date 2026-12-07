@@ -9,6 +9,7 @@ const { finishSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
 const { removeUploadedFile } = require('../utils/uploads');
+const { Op } = require('sequelize');
 
 const DOCTOR_PHOTO_FOLDER = 'doctor-photos';
 
@@ -28,6 +29,7 @@ const createDoctorRecord = async (body) => {
     last_name,
     first_name_ar: optionalText(body.first_name_ar, 200),
     last_name_ar: optionalText(body.last_name_ar, 200),
+    username: body.username || undefined,
     email,
     phone_number,
     date_of_birth,
@@ -224,29 +226,29 @@ const uploadDoctorPhoto = async (req, res) => {
 
 // Login doctor
 const loginDoctor = async (req, res) => {
-  const { email, password } = req.body;
+  // Sign in with a username; "email" is still accepted so older clients keep working
+  const identifier = String(req.body.username ?? req.body.email ?? '').trim();
+  const { password } = req.body;
 
   try {
-    // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
-    if (await verifyAdminCredentials(email, password)) {
+    // Admin login uses ADMIN_USERNAME (or ADMIN_EMAIL) and ADMIN_PASSWORD_HASH from the environment
+    if (await verifyAdminCredentials(identifier, password)) {
       await audit(req, 'admin.login', { actor: { role: 'admin' } });
-      return finishSession(req, res, { role: 'admin', email }, '/app/admin');
+      return finishSession(req, res, { role: 'admin', username: identifier }, '/app/admin');
     }
 
-    const doctor = await Doctor.findOne({ where: { email } });
+    const doctor = identifier
+      ? await Doctor.findOne({ where: { [Op.or]: [{ username: identifier }, { email: identifier }] } })
+      : null;
 
-    // Same message for unknown email and wrong password
-    if (!doctor || !(await bcrypt.compare(password, doctor.password))) {
+    // Same message for unknown user and wrong password
+    if (!doctor || typeof password !== 'string' || !(await bcrypt.compare(password, doctor.password))) {
       await audit(req, 'doctor.login', { outcome: 'failure' });
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({ error: 'Invalid username or password' });
     }
 
     await audit(req, 'doctor.login', { actor: { role: 'doctor', id: doctor.id } });
     finishSession(req, res, { id: doctor.id, role: 'doctor' }, '/app/dashboard');
-    // res.status(200).json({
-    //   message: 'Patient logged in successfully',
-    //   token,
-    // });
   }
   catch (error) {
     console.error(error);

@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS `doctors` (
   `first_name_ar` VARCHAR(200) NULL,
   `last_name_ar` VARCHAR(200) NULL,
   `email` VARCHAR(150) NOT NULL,
+  `username` VARCHAR(40) NULL,
   `phone_number` VARCHAR(20) NOT NULL,
   `clinic_address_id` INT NOT NULL,
   `password` VARCHAR(200) NOT NULL,
@@ -41,6 +42,7 @@ CREATE TABLE IF NOT EXISTS `doctors` (
   `photo_name` VARCHAR(80) NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `doctors_email_unique` (`email`),
+  UNIQUE KEY `doctors_username_unique` (`username`),
   UNIQUE KEY `doctors_slug_unique` (`slug`),
   KEY `doctors_clinic_address_idx` (`clinic_address_id`),
   CONSTRAINT `doctors_clinic_address_fk` FOREIGN KEY (`clinic_address_id`) REFERENCES `addresses` (`id`) ON UPDATE CASCADE
@@ -210,9 +212,9 @@ INSERT INTO `surgery_types` (`specialty_id`, `slug`, `icon`, `name_en`, `name_ar
 -- SURGERY_SEED_END
 
 -- Seeded doctors have placeholder passwords (not bcrypt hashes), so they cannot log in until an admin resets them.
-INSERT INTO `doctors` (`id`, `first_name`, `last_name`, `email`, `phone_number`, `clinic_address_id`, `password`, `date_of_birth`, `slug`, `degrees`, `bio`) VALUES
-  (1, 'John', 'Doe', 'johndoe@example.com', '+963944000001', 1, 'PLACEHOLDER_RESET_REQUIRED', '1975-03-12', 'dr-john-doe', 'MD, FACC', 'Consultant cardiologist with 20 years of experience.'),
-  (2, 'Alice', 'Smith', 'alicesmith@example.com', '+963944000002', 2, 'PLACEHOLDER_RESET_REQUIRED', '1980-07-21', 'dr-alice-smith', 'MD, MSc Dermatology', 'Specialist in skin conditions and cosmetic dermatology.');
+INSERT INTO `doctors` (`id`, `first_name`, `last_name`, `email`, `username`, `phone_number`, `clinic_address_id`, `password`, `date_of_birth`, `slug`, `degrees`, `bio`) VALUES
+  (1, 'John', 'Doe', 'johndoe@example.com', 'john.doe', '+963944000001', 1, 'PLACEHOLDER_RESET_REQUIRED', '1975-03-12', 'dr-john-doe', 'MD, FACC', 'Consultant cardiologist with 20 years of experience.'),
+  (2, 'Alice', 'Smith', 'alicesmith@example.com', 'alice.smith', '+963944000002', 2, 'PLACEHOLDER_RESET_REQUIRED', '1980-07-21', 'dr-alice-smith', 'MD, MSc Dermatology', 'Specialist in skin conditions and cosmetic dermatology.');
 
 INSERT INTO `doctor_specialties` (`doctor_id`, `specialty_id`) VALUES
   (1, 1),

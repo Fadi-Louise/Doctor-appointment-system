@@ -1301,6 +1301,26 @@ button.btn:disabled,
 }
 .alert-controls p { margin: 0.25rem 0 0; max-width: 40rem; }
 
+.password-field { position: relative; display: flex; align-items: center; width: 100%; }
+.password-field input { width: 100%; padding-inline-end: 4.5rem; }
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--gold, #b8934a);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+}
+.password-toggle:hover { background: rgba(184, 147, 74, 0.12); }
+.reset-panel { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem 0; }
+.reset-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.reset-controls .password-field { flex: 1 1 16rem; width: auto; }
+
 .admin-edit-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .admin-edit-row input, .admin-edit-row select { flex: 1 1 10rem; min-width: 0; }
 .log-cell { display: block; max-width: 32rem; white-space: pre-wrap; word-break: break-word; font-size: 0.85rem; }

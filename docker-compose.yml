@@ -46,6 +46,7 @@ services:
       DB_PASS: ${DB_PASS:?Set DB_PASS in .env}
       DB_NAME: doctor_appointments
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (32+ chars) in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       DEFAULT_COUNTRY_CODE: ${DEFAULT_COUNTRY_CODE:-}

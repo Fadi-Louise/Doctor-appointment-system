@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { postJson } from '../api.js';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 // Doctors and the admin sign in here. Patients only book, so they have no login.
 export default function Login() {
   const { t } = useLanguage();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ username: '', password: '' });
   const [status, setStatus] = useState({ submitting: false, error: false });
 
   const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
@@ -34,12 +35,12 @@ export default function Login() {
 
       <form className="card booking-form" onSubmit={submit}>
         <label>
-          {t('login.email')}
-          <input type="email" name="email" autoComplete="username" value={form.email} onChange={update} required />
+          {t('login.username')}
+          <input type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck="false" dir="ltr" value={form.username} onChange={update} required />
         </label>
         <label>
           {t('login.password')}
-          <input type="password" name="password" autoComplete="current-password" value={form.password} onChange={update} required />
+          <PasswordInput name="password" autoComplete="current-password" value={form.password} onChange={update} required />
         </label>
         <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={status.submitting}>
           {status.submitting ? t('login.submitting') : t('login.submit')}

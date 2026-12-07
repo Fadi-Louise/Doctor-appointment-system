@@ -68,11 +68,14 @@ function finishSession(req, res, payload, redirectTo) {
   return res.redirect(redirectTo);
 }
 
-// Admin accounts come from env vars only; nothing is stored in the repo
-async function verifyAdminCredentials(email, password) {
-  const adminEmail = process.env.ADMIN_EMAIL;
+// Admin accounts come from env vars only; nothing is stored in the repo.
+// The login name is ADMIN_USERNAME (default "admin"); ADMIN_EMAIL is also accepted.
+async function verifyAdminCredentials(identifier, password) {
   const adminHash = process.env.ADMIN_PASSWORD_HASH;
-  if (!adminEmail || !adminHash || email !== adminEmail) {
+  const names = [process.env.ADMIN_USERNAME || 'admin', process.env.ADMIN_EMAIL]
+    .filter(Boolean)
+    .map((name) => name.toLowerCase());
+  if (!adminHash || !names.includes(String(identifier ?? '').trim().toLowerCase())) {
     return false;
   }
   return bcrypt.compare(String(password ?? ''), adminHash);

@@ -3,7 +3,7 @@ const db = require("../db/configSqlz");
 const bcrypt = require('bcrypt');
 
 const Address = require('./address');
-const { uniqueSlug, doctorSlugBase } = require('../utils/slug');
+const { uniqueSlug, doctorSlugBase, doctorUsernameBase } = require('../utils/slug');
 
 const Doctor = db.define('Doctor', {
 
@@ -50,6 +50,13 @@ const Doctor = db.define('Doctor', {
     validate: {
       isEmail: true,
     },
+  },
+
+  // Sign-in name; stored lowercase and unique. Defaults to first.last on create.
+  username: {
+    type: DataTypes.STRING(40),
+    allowNull: true,
+    unique: true,
   },
 
   phone_number: {
@@ -109,6 +116,10 @@ const Doctor = db.define('Doctor', {
         if (!doctor.slug) {
           doctor.slug = await uniqueSlug(doctorSlugBase(doctor.first_name, doctor.last_name),
             async (candidate) => !!(await Doctor.findOne({ where: { slug: candidate } })));
+        }
+        if (!doctor.username) {
+          doctor.username = await uniqueSlug(doctorUsernameBase(doctor.first_name, doctor.last_name),
+            async (candidate) => !!(await Doctor.findOne({ where: { username: candidate } })));
         }
       },
       beforeUpdate: async (doctor) => {

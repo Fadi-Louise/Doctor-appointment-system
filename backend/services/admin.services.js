@@ -10,6 +10,8 @@ const NotificationLog = require('../models/notificationLog');
 const DoctorSpecialty = require('../models/doctor_specialties');
 const { audit } = require('../utils/audit');
 const { createDoctorRecord } = require('./doctor.services');
+const { USERNAME_PATTERN } = require('../utils/slug');
+const { Op } = require('sequelize');
 
 // Same password rule as DoctorValidator
 const passwordRules = [
@@ -84,13 +86,16 @@ const createDoctorJson = async (req, res) => {
     if (await Doctor.findOne({ where: { email: req.body.email } })) {
       return res.status(409).json({ error: 'A doctor with this email already exists' });
     }
+    if (req.body.username && await Doctor.findOne({ where: { username: req.body.username } })) {
+      return res.status(409).json({ error: 'This username is already taken' });
+    }
     const doctor = await createDoctorRecord(req.body);
     if (!doctor) return res.status(400).json({ error: 'Address not found' });
     await audit(req, 'doctor.create', { actor: req.user, target: { type: 'doctor', id: doctor.id } });
-    res.status(201).json({ id: doctor.id });
+    res.status(201).json({ id: doctor.id, username: doctor.username });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
-      return res.status(409).json({ error: 'A doctor with this email already exists' });
+      return res.status(409).json({ error: 'A doctor with this email or username already exists' });
     }
     console.error(error);
     res.status(500).json({ error: 'Could not create the doctor' });
@@ -144,6 +149,13 @@ const updateDoctorJson = async (req, res) => {
       if (typeof req.body[key] === 'string') changes[key] = req.body[key].trim().slice(0, 200) || null;
     }
     if (changes.phone_number && !PHONE_PATTERN.test(changes.phone_number)) return invalid(res, 'Phone number must look like +963 xxxxxxxxx');
+    if (typeof req.body.username === 'string' && req.body.username.trim()) {
+      const username = req.body.username.trim().toLowerCase();
+      if (!USERNAME_PATTERN.test(username)) return invalid(res, 'Username must be 3-40 characters: letters, digits, dots, dashes or underscores');
+      const taken = await Doctor.findOne({ where: { username, id: { [Op.ne]: doctor.id } } });
+      if (taken) return res.status(409).json({ error: 'This username is already taken' });
+      changes.username = username;
+    }
     if (req.body.clinic_address_id) {
       if (!(await Address.findByPk(req.body.clinic_address_id))) return invalid(res, 'Address not found');
       changes.clinic_address_id = Number(req.body.clinic_address_id);
@@ -152,6 +164,7 @@ const updateDoctorJson = async (req, res) => {
     await audit(req, 'doctor.update', { actor: req.user, target: { type: 'doctor', id: doctor.id } });
     res.json({ ok: true });
   } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') return res.status(409).json({ error: 'This username is already taken' });
     console.error(error);
     res.status(500).json({ error: 'Could not update the doctor' });
   }

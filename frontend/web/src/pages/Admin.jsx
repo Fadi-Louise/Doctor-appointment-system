@@ -3,6 +3,20 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { errorText, sendJson } from '../api.js';
 import { personName, specialtyName } from '../localize.js';
+import PasswordInput from '../components/PasswordInput.jsx';
+
+// 12 random letters and digits that always satisfy the password rule
+function generatePassword() {
+  const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789'];
+  const all = sets.join('');
+  const pick = (chars) => chars[crypto.getRandomValues(new Uint32Array(1))[0] % chars.length];
+  const result = [...sets.map(pick), ...Array.from({ length: 9 }, () => pick(all))];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result.join('');
+}
 import HospitalPhotosPanel from './HospitalPhotosPanel.jsx';
 import { AppointmentsPanel, LogsPanel, PatientsAdminPanel, SurgeriesAdminPanel } from './AdminPanels.jsx';
 
@@ -14,6 +28,7 @@ const EMPTY_DOCTOR = {
   first_name_ar: '',
   last_name_ar: '',
   email: '',
+  username: '',
   phone_number: '',
   date_of_birth: '',
   password: '',
@@ -130,13 +145,14 @@ export default function Admin() {
               <thead>
                 <tr>
                   <th>{t('admin.name')}</th>
+                  <th>{t('admin.username')}</th>
                   <th>{t('admin.email')}</th>
                   <th>{t('admin.clinic')}</th>
                   <th>{t('admin.actions')}</th>
                 </tr>
               </thead>
               <tbody>
-                {doctors.length === 0 && <tr><td colSpan={4} className="empty-cell">{t('admin.noDoctors')}</td></tr>}
+                {doctors.length === 0 && <tr><td colSpan={5} className="empty-cell">{t('admin.noDoctors')}</td></tr>}}
                 {doctors.map((doctor) => (
                   <DoctorRow
                     key={doctor.id}
@@ -269,6 +285,13 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
           <input type="email" name="email" value={form.email} onChange={update} required />
         </label>
         <label>
+          {t('admin.username')}
+          <input name="username" dir="ltr" autoCapitalize="none" value={form.username} onChange={update} placeholder="first.last" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" />
+          <small className="muted">{t('admin.usernameHint')}</small>
+        </label>
+      </div>
+      <div className="form-row">
+        <label>
           {t('admin.phone')}
           <input name="phone_number" value={form.phone_number} onChange={update} placeholder="+963 949273589" pattern="\+[1-9][\d\s-]{7,20}" required />
         </label>
@@ -280,7 +303,7 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
         </label>
         <label>
           {t('login.password')}
-          <input type="password" name="password" autoComplete="new-password" value={form.password} onChange={update} minLength={8} required />
+          <PasswordInput name="password" autoComplete="new-password" value={form.password} onChange={update} minLength={8} required />
         </label>
       </div>
       <div className="form-row">
@@ -317,12 +340,16 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
 function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
   const { t, lang } = useLanguage();
   const [password, setPassword] = useState('');
+  const [resetting, setResetting] = useState(false);
   const [edit, setEdit] = useState(null);
   const clinic = doctor.Address ? [doctor.Address.street_address, doctor.Address.city].filter(Boolean).join(', ') : '';
 
   const submitPassword = async (event) => {
     event.preventDefault();
-    if (await onPassword(password)) setPassword('');
+    if (await onPassword(password)) {
+      setPassword('');
+      setResetting(false);
+    }
   };
 
   const submitEdit = async (event) => {
@@ -334,12 +361,13 @@ function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
     const update = (event) => setEdit({ ...edit, [event.target.name]: event.target.value });
     return (
       <tr>
-        <td colSpan={4}>
+        <td colSpan={5}>
           <form className="admin-edit-row" onSubmit={submitEdit}>
             <input name="first_name" aria-label={t('admin.firstName')} value={edit.first_name} onChange={update} required />
             <input name="last_name" aria-label={t('admin.lastName')} value={edit.last_name} onChange={update} required />
             <input name="first_name_ar" dir="rtl" aria-label={t('admin.firstNameAr')} placeholder={t('admin.firstNameAr')} value={edit.first_name_ar} onChange={update} />
             <input name="last_name_ar" dir="rtl" aria-label={t('admin.lastNameAr')} placeholder={t('admin.lastNameAr')} value={edit.last_name_ar} onChange={update} />
+            <input name="username" dir="ltr" autoCapitalize="none" aria-label={t('admin.username')} placeholder={t('admin.username')} value={edit.username} onChange={update} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" required />
             <input name="phone_number" aria-label={t('admin.phone')} value={edit.phone_number} onChange={update} dir="ltr" placeholder="+963 949273589" pattern="\+[1-9][\d\s-]{7,20}" required />
             <select name="clinic_address_id" aria-label={t('admin.clinic')} value={edit.clinic_address_id} onChange={update} required>
               {addresses.map((item) => (
@@ -355,40 +383,61 @@ function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
   }
 
   return (
-    <tr>
-      <td>{personName(doctor, lang)}</td>
-      <td>{doctor.email}</td>
-      <td>{clinic}</td>
-      <td className="admin-actions">
-        <form className="admin-inline" onSubmit={submitPassword}>
-          <input
-            type="password"
-            aria-label={t('admin.newPassword')}
-            placeholder={t('admin.newPassword')}
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            minLength={8}
-            required
-          />
-          <button type="submit" className="btn btn-sm btn-secondary">{t('admin.setPassword')}</button>
-        </form>
-        <button
-          type="button"
-          className="btn btn-sm btn-secondary"
-          onClick={() => setEdit({
-            first_name: doctor.first_name,
-            last_name: doctor.last_name,
-            first_name_ar: doctor.first_name_ar || '',
-            last_name_ar: doctor.last_name_ar || '',
-            phone_number: doctor.phone_number || '',
-            clinic_address_id: doctor.clinic_address_id,
-          })}
-        >
-          {t('admin.edit')}
-        </button>
-        <button type="button" className="btn btn-sm btn-danger" onClick={onRemove}>{t('admin.remove')}</button>
-      </td>
-    </tr>
+    <>
+      <tr>
+        <td>{personName(doctor, lang)}</td>
+        <td dir="ltr"><code>{doctor.username}</code></td>
+        <td>{doctor.email}</td>
+        <td>{clinic}</td>
+        <td className="admin-actions">
+          <button type="button" className="btn btn-sm btn-secondary" aria-expanded={resetting} onClick={() => setResetting((value) => !value)}>
+            {t('admin.resetPassword')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary"
+            onClick={() => setEdit({
+              first_name: doctor.first_name,
+              last_name: doctor.last_name,
+              first_name_ar: doctor.first_name_ar || '',
+              last_name_ar: doctor.last_name_ar || '',
+              username: doctor.username || '',
+              phone_number: doctor.phone_number || '',
+              clinic_address_id: doctor.clinic_address_id,
+            })}
+          >
+            {t('admin.edit')}
+          </button>
+          <button type="button" className="btn btn-sm btn-danger" onClick={onRemove}>{t('admin.remove')}</button>
+        </td>
+      </tr>
+      {resetting && (
+        <tr>
+          <td colSpan={5}>
+            <form className="reset-panel" onSubmit={submitPassword}>
+              <strong>{t('admin.resetFor')} {personName(doctor, lang)}</strong>
+              <span>{t('admin.signInAs')} <code dir="ltr">{doctor.username}</code></span>
+              <div className="reset-controls">
+                <PasswordInput
+                  aria-label={t('admin.newPassword')}
+                  placeholder={t('admin.newPassword')}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  minLength={8}
+                  pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}"
+                  title={t('admin.passwordRules')}
+                  required
+                />
+                <button type="button" className="btn btn-sm btn-secondary" onClick={() => setPassword(generatePassword())}>{t('admin.generate')}</button>
+                <button type="submit" className="btn btn-sm btn-primary">{t('admin.setPassword')}</button>
+                <button type="button" className="btn btn-sm btn-secondary" onClick={() => { setResetting(false); setPassword(''); }}>{t('admin.cancel')}</button>
+              </div>
+              <small className="muted">{t('admin.passwordRules')} {t('admin.passwordShare')}</small>
+            </form>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }

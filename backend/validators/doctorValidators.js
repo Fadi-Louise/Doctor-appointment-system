@@ -1,5 +1,6 @@
 const { body, validationResult } = require('express-validator');
 const { phoneCheck } = require('./phone');
+const { USERNAME_PATTERN } = require('../utils/slug');
 
 // Public profile fields; every field is optional so a doctor can clear them
 const DoctorProfileValidator = [
@@ -28,6 +29,10 @@ const DoctorValidator = [
 
     body('email').exists().isEmail().
         withMessage('Email is required and correct format is required'),
+
+    body('username').optional({ values: 'falsy' }).trim().toLowerCase()
+        .matches(USERNAME_PATTERN)
+        .withMessage('Username must be 3-40 characters: letters, digits, dots, dashes or underscores'),
 
     phoneCheck('phone_number'),
 

@@ -41,6 +41,7 @@ To use this API:
     DB_NAME=doctor_appointments
     JWT_SECRET=replace-with-at-least-32-random-characters
     JWT_EXPIRES_IN=2h
+    ADMIN_USERNAME=admin
     ADMIN_EMAIL=admin@example.com
     ADMIN_PASSWORD_HASH=bcrypt-hash-of-admin-password
     ```
@@ -50,13 +51,14 @@ To use this API:
 4. If your database was created before the hospital update, run the one-time migration once from `backend/`: `node db/migrate-hospital.js`. It drops the old `reviews` table, adds the doctor profile and photo columns, creates the hospital gallery and log tables, merges duplicate specialties, and adds the missing unique keys. It stops without changing anything if two doctors share an email, so fix those first. It is safe to run again.
 5. If your database was created before doctors could set their own hours, run `node db/migrate-availability.js` once from `backend/`. It creates the `doctor_availability` table and gives doctors who have no hours Monday to Friday, 09:00 to 17:00 (30-minute visits) as a starting point. It is safe to run again.
 6. If your database was created before surgery booking, run `node db/migrate-surgery.js` once from `backend/`. It creates the `surgery_types` table, adds `type` and `surgery_type_id` to `appointments`, and loads the catalog of 9 surgeries (English and Arabic). It is safe to run again.
+6a. If your database was created before username sign-in, run `node db/migrate-username.js` once from `backend/` (in Docker: `docker compose exec -T backend node db/migrate-username.js`). It adds `doctors.username` (unique) and fills it from each doctor's name, for example `john.doe`. It is safe to run again.
 6b. If your database was created before Arabic names, run `node db/migrate-arabic-names.js` once from `backend/` (in Docker: `docker compose exec -T backend node db/migrate-arabic-names.js`). It adds the optional Arabic columns for doctor names, degrees and bio and for specialty names, and fills them for the two sample doctors and three sample specialties. It is safe to run again.
 7. Start the server from `backend/` with `npm start`.
 
 ## Authentication and Access Control
 
-- Doctor login (`/api/doctors/login`) sets an httpOnly `access_token` cookie. Doctors cannot sign up; their accounts are created by the creator. API clients can instead send `Authorization: Bearer <token>`. Patients have no accounts: they book on the public site.
-- Admin login uses the same login endpoint with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the admin dashboard at `http://localhost:8080/app/admin`; an **Admin** link also appears in the navigation once signed in as admin. The admin has no database row, so it cannot be used as a patient or doctor.
+- Doctor login (`/api/doctors/login`) sets an httpOnly `access_token` cookie. Doctors sign in with a **username** (default `first.last`, editable by the admin; the email is still accepted) and cannot sign up; their accounts are created by the creator. The admin resets a doctor's password in Admin → Doctors → **Reset password** (it can generate a strong one). API clients can instead send `Authorization: Bearer <token>`. Patients have no accounts: they book on the public site.
+- Admin login uses the same login endpoint with `ADMIN_USERNAME` (default `admin`; `ADMIN_EMAIL` also works) and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the admin dashboard at `http://localhost:8080/app/admin`; an **Admin** link also appears in the navigation once signed in as admin. The admin has no database row, so it cannot be used as a patient or doctor.
 - Admin dashboard (`/app/admin`, admin only, backed by `GET /api/admin/overview`) has tabs for:
   - **Doctors:** create accounts with a temporary password, reset passwords, edit name, phone and clinic, remove doctors, and manage specialties and clinics.
   - **Appointments:** see every appointment, change its status, delete it.
@@ -113,9 +115,9 @@ Run it:
    - `MYSQL_ROOT_PASSWORD`
    - `DB_PASS` (password for the app MySQL user)
    - `JWT_SECRET` (32+ characters)
-   - Optional: `DB_USER` (default `appuser`), `HTTP_PORT`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `DEFAULT_COUNTRY_CODE`, `HOSPITAL_TZ` (default `Asia/Damascus`, the timezone used for booking times)
+   - Optional: `DB_USER` (default `appuser`), `HTTP_PORT`, `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `DEFAULT_COUNTRY_CODE`, `HOSPITAL_TZ` (default `Asia/Damascus`, the timezone used for booking times)
 2. Run `docker compose up -d --build`. The project is named `medsync-hospital`, so it appears as one group in Docker Desktop. A local `.env` with working values is git-ignored.
-3. Open `http://localhost:8080/app` (admin login: `ADMIN_EMAIL` and the password you hashed into `ADMIN_PASSWORD_HASH`).
+3. Open `http://localhost:8080/app` (admin login: `ADMIN_USERNAME` and the password you hashed into `ADMIN_PASSWORD_HASH`).
 4. Stop with `docker compose down`. Add `-v` to also delete the MySQL volume, which makes the next start re-import the dump.
 
 Notes:
@@ -194,7 +196,7 @@ Access levels: "admin" means an admin session or token. "owner" means the patien
 - Retrieve Doctor by Email: `GET /api/doctors/email/:email` (public)
 - Create a New Doctor: `POST /api/doctors/create` (admin, DoctorValidator)
 - Doctor accounts are created only by the creator in the dashboard: `POST /api/admin/doctors` (admin, DoctorValidator; requires `clinic_address_id`, optional `specialty`). There is no public doctor signup.
-- Login: `POST /api/doctors/login` (redirects to the doctor dashboard on success)
+- Login: `POST /api/doctors/login` with `{ "username", "password" }` (redirects to the doctor dashboard on success)
 - Booking QR: `GET /api/doctors/booking-qr/:id` (owner doctor or admin). Returns a PNG of the `/book/:slug` link to print or share. Add `?format=svg` for SVG.
 - Doctor Dashboard: `GET /api/doctors/dashboard/:id` (owner doctor or admin). Shows today's counts (pending, scheduled, completed, excluding canceled), today's appointments, the next 20 upcoming pending or scheduled appointments, and all surgery bookings.
 - My patients: `GET /api/doctors/account/:id/patients` (owner doctor or admin). Lists every patient the doctor has an appointment with, with age, visit and surgery counts, and last and next visit.

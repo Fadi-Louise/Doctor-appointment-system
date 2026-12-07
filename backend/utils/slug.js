@@ -19,4 +19,10 @@ const uniqueSlug = async (base, isTaken) => {
 
 const doctorSlugBase = (first_name, last_name) => slugify(`dr ${first_name} ${last_name}`) || 'dr';
 
-module.exports = { slugify, uniqueSlug, doctorSlugBase };
+// Default sign-in username such as "jane.doe"
+const doctorUsernameBase = (first_name, last_name) => slugify(`${first_name} ${last_name}`).replace(/-/g, '.') || 'doctor';
+
+// Usernames are 3-40 letters, digits, dots, dashes or underscores
+const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,39}$/;
+
+module.exports = { slugify, uniqueSlug, doctorSlugBase, doctorUsernameBase, USERNAME_PATTERN };
