@@ -97,7 +97,7 @@ export default function Booking() {
         <div className="doctor-header-body">
           <h1>{doctorLabel}</h1>
           {profile?.degrees && <p className="doctor-degrees">{profile.degrees}</p>}
-          {profile?.bio && <p className="doctor-bio">{profile.bio}</p>}
+          {profile?.bio && <p className="doctor-bio" dir="auto">{profile.bio}</p>}
         </div>
       </div>
 
