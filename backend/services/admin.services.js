@@ -42,10 +42,15 @@ const setDoctorPassword = async (id, password) => {
 };
 
 // Removes a doctor and their specialty links; returns false when the doctor does not exist.
-// Throws a foreign key error when appointments still reference the doctor.
+// Refuses when appointments exist, because the schema cascades deletes to them.
 const removeDoctorRecord = async (id) => {
   const doctor = await Doctor.findByPk(id);
   if (!doctor) return false;
+
+  const appointmentCount = await Appointment.count({ where: { doctor_id: doctor.id } });
+  if (appointmentCount > 0) {
+    throw Object.assign(new Error('Doctor has appointments and cannot be removed'), { name: 'DoctorHasAppointmentsError' });
+  }
 
   await Doctor.sequelize.transaction(async (t) => {
     await DoctorSpecialty.destroy({ where: { doctor_id: doctor.id }, transaction: t });
@@ -92,7 +97,7 @@ const removeDoctor = async (req, res) => {
     await audit(req, 'doctor.delete', { actor: req.user, target: { type: 'doctor', id: req.params.id } });
     redirectWith(res, 'notice', 'Doctor removed');
   } catch (error) {
-    if (error.name === 'SequelizeForeignKeyConstraintError') {
+    if (error.name === 'DoctorHasAppointmentsError') {
       return redirectWith(res, 'error', 'Doctor has appointments and cannot be removed');
     }
     console.error(error);
@@ -147,7 +152,7 @@ const removeDoctorJson = async (req, res) => {
     await audit(req, 'doctor.delete', { actor: req.user, target: { type: 'doctor', id: req.params.id } });
     res.json({ ok: true });
   } catch (error) {
-    if (error.name === 'SequelizeForeignKeyConstraintError') {
+    if (error.name === 'DoctorHasAppointmentsError') {
       return res.status(409).json({ error: 'Doctor has appointments and cannot be removed' });
     }
     console.error(error);
