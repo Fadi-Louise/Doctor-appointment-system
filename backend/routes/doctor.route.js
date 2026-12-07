@@ -32,21 +32,12 @@ router.get('/email/:email', getDoctorByEmail);
 // Doctor accounts are created by the creator/admin, so there is no public signup
 // Login
 router.post('/login', loginDoctor);
-router.get('/login', (req, res) => {
-    res.render('loginDoctor');
-}); // rendering view
 
 // Create, update, delete doctor
 router.post('/create', requireRole(), DoctorValidator, createDoctor);
-router.get('/create', requireRole(), (req, res) =>{
-    res.render('createDoctor');
-});
 
 router.put('/account/:id', requireOwner(['doctor', idFrom]), DoctorValidator, updateDoctor);
 router.post('/updateDoctor', requireOwner(['doctor', idFrom]), DoctorValidator, updateDoctor);
-router.get('/updateDoctor/:id', requireOwner(['doctor', idFrom]), (req, res) => {
-    res.render('updateDoctor', {id: req.params.id});
-});
 router.delete('/account/:id', requireRole(), deleteDoctor);
 router.post('/deleteDoctor/:id', requireRole(), deleteDoctor);
 

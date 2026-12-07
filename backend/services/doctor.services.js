@@ -40,7 +40,7 @@ const createDoctor = async (req, res) => {
       return res.status(400).json({ error: 'Address not found' });
     }
 
-    res.redirect('/admin?notice=' + encodeURIComponent('Doctor account created'));
+    res.status(201).json({ id: createdDoctor.id });
 
   } catch (error) {
     console.error(error);
@@ -51,8 +51,7 @@ const createDoctor = async (req, res) => {
 const getAllDoctors = async (req, res) => {
   try {
     const doctors = await Doctor.findAll();
-    res.render('detailDoctors', {doctors: doctors});
-    // res.json(doctors);
+    res.json(doctors);
   } catch (error) {
     console.error(error);
     if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
@@ -147,11 +146,7 @@ const updateDoctor = async (req, res) => {
     }
     await doctor.save();
 
-    res.redirect('/api/doctors');
-    // res.status(200).json({
-    //   message: 'Doctor updated successfully',
-    //   updatedDoctor: doctor.toJSON(),
-    // });
+    res.json({ id: doctor.id });
 
   } catch (error) {
     console.error(error);
@@ -167,7 +162,7 @@ const loginDoctor = async (req, res) => {
     // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
     if (await verifyAdminCredentials(email, password)) {
       await audit(req, 'admin.login', { actor: { role: 'admin' } });
-      return finishSession(req, res, { role: 'admin', email }, '/admin');
+      return finishSession(req, res, { role: 'admin', email }, '/app/admin');
     }
 
     const doctor = await Doctor.findOne({ where: { email } });
@@ -179,7 +174,7 @@ const loginDoctor = async (req, res) => {
     }
 
     await audit(req, 'doctor.login', { actor: { role: 'doctor', id: doctor.id } });
-    finishSession(req, res, { id: doctor.id, role: 'doctor' }, `/api/doctors/dashboard/${doctor.id}`);
+    finishSession(req, res, { id: doctor.id, role: 'doctor' }, '/app/dashboard');
     // res.status(200).json({
     //   message: 'Patient logged in successfully',
     //   token,

@@ -1,4 +1,4 @@
-const { body, validationResult } = require('express-validator');
+const { body } = require('express-validator');
 const Doctor = require('../models/doctor');
 const Address = require('../models/address');
 const Patient = require('../models/patient');
@@ -16,8 +16,6 @@ const passwordRules = [
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}$/)
     .withMessage('Password must include at least one uppercase letter, one lowercase letter, and one number'),
 ];
-
-const redirectWith = (res, key, message) => res.redirect(`/admin?${key}=${encodeURIComponent(message)}`);
 
 // Every doctor, patient, appointment, specialty and address; password hashes are never returned
 const loadOverview = async () => {
@@ -57,52 +55,6 @@ const removeDoctorRecord = async (id) => {
     await doctor.destroy({ transaction: t });
   });
   return true;
-};
-
-// HTML creator dashboard
-const getAdminDashboard = async (req, res) => {
-  try {
-    res.render('adminDashboard', {
-      ...(await loadOverview()),
-      notice: req.query.notice || null,
-      error: req.query.error || null,
-    });
-  } catch (error) {
-    console.error(error);
-    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
-  }
-};
-
-// Creator sets a new password for a doctor, who cannot sign up on their own
-const resetDoctorPassword = async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return redirectWith(res, 'error', errors.array()[0].msg);
-  }
-  try {
-    if (!(await setDoctorPassword(req.params.id, req.body.password))) {
-      return redirectWith(res, 'error', 'Doctor not found');
-    }
-    await audit(req, 'doctor.password_reset', { actor: req.user, target: { type: 'doctor', id: req.params.id } });
-    redirectWith(res, 'notice', 'Doctor password updated');
-  } catch (error) {
-    console.error(error);
-    redirectWith(res, 'error', 'Could not update the password');
-  }
-};
-
-const removeDoctor = async (req, res) => {
-  try {
-    if (!(await removeDoctorRecord(req.params.id))) return redirectWith(res, 'error', 'Doctor not found');
-    await audit(req, 'doctor.delete', { actor: req.user, target: { type: 'doctor', id: req.params.id } });
-    redirectWith(res, 'notice', 'Doctor removed');
-  } catch (error) {
-    if (error.name === 'DoctorHasAppointmentsError') {
-      return redirectWith(res, 'error', 'Doctor has appointments and cannot be removed');
-    }
-    console.error(error);
-    redirectWith(res, 'error', 'Could not remove the doctor');
-  }
 };
 
 // JSON API for the React creator dashboard
@@ -162,9 +114,6 @@ const removeDoctorJson = async (req, res) => {
 
 module.exports = {
   passwordRules,
-  getAdminDashboard,
-  resetDoctorPassword,
-  removeDoctor,
   getAdminOverview,
   createDoctorJson,
   resetDoctorPasswordJson,

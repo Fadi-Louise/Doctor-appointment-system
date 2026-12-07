@@ -3,7 +3,6 @@ const Appointment = require("../models/appointment");
 const Doctor = require("../models/doctor");
 const Patient = require("../models/patient");
 const { audit } = require('../utils/audit');
-const { wantsJson } = require('../utils/auth');
 const {
     ACTIVE_STATUSES,
     CREATABLE_STATUSES,
@@ -32,9 +31,7 @@ const getAllAppointments = async (req, res) => {
 
     try {
         const appointments = await Appointment.findAll();
-
-        // res.status(200).json(appointments);
-        res.render('detailAppointments', { appointments: appointments });
+        res.json(appointments);
     } catch (error) {
         console.error(error);
         if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
@@ -211,8 +208,7 @@ const createAppointment = async (req, res) => {
         const appointment = await Appointment.sequelize.transaction((t) =>
             reserveSlot(t, { doctor_id, patient_id, appointment_datetime, status, reason }));
 
-        if (wantsJson(req)) return res.status(201).json({ id: appointment.id });
-        res.redirect('/api/appointments');
+        res.status(201).json({ id: appointment.id });
     }
 
     catch (error) {
@@ -269,8 +265,7 @@ const updateAppointment = async (req, res) => {
         });
 
         await audit(req, 'appointment.update', { actor: req.user, target: { type: 'appointment', id: Number(id) } });
-        if (wantsJson(req)) return res.json({ id: Number(id) });
-        res.redirect('/api/appointments');
+        res.json({ id: Number(id) });
     }
 
     catch (error) {
@@ -292,15 +287,10 @@ const deleteAppointment = async (req, res) => {
             return res.status(404).json({ error: 'Appointment not found' });
         }
 
-        const deletedAppointment = await appointment.destroy();
+        await appointment.destroy();
         await audit(req, 'appointment.delete', { actor: req.user, target: { type: 'appointment', id: appointment.id } });
 
-        // Send a JSON response indicating success
-        // res.status(200).json({
-        //     message: 'Appointment deleted successfully',
-        //     deletedAppointment: deletedAppointment.toJSON(),
-        // });
-        res.redirect('/api/appointments');
+        res.json({ ok: true });
     }
 
     catch (error) {

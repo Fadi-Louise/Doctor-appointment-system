@@ -31,8 +31,11 @@ const createPatient = async (req, res) => {
     //   patient: patient.toJSON(),
     // });
 
-    res.redirect('/api/patients/');
-
+    res.status(201).json({ id: patient.id });
+ = async (req, res) => {
+  try {
+    const patients = await Patient.findAll();
+    res.json(patients);
   } catch (error) {
     console.error(error);
     if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
@@ -40,15 +43,7 @@ const createPatient = async (req, res) => {
 };
 
 
-const getAllPatients = async (req, res) => {
-  try {
-    const patients = await Patient.findAll();
-    res.render('detailPatient', {patients: patients});
-    // res.status(200).json(patients);
-  } catch (error) {
-    console.error(error);
-    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
-  }
+const getAllPatients  }
 };
 
 const getPatientById = async (req, res) => {
@@ -155,8 +150,7 @@ const updatePatient = async (req, res) => {
     const patient = await Patient.findOne({ where: { id: req.body.id } });
 
     if(!patient) {
-      res.render('updatePatient', {error: 'Patient not found'});
-      return;
+      return res.status(404).json({ error: 'Patient not found' });
     }
 
     patient.first_name = req.body.first_name;
@@ -168,14 +162,9 @@ const updatePatient = async (req, res) => {
       patient.password = req.body.password;
     }
 
-    const updatedPatient = await patient.save();
+    await patient.save();
 
-    // res.render('updatePatient', {
-    //   message: 'Patient updated successfully',
-    //   updatedPatient: updatedPatient
-    // });
-
-    res.redirect('/api/patients/');
+    res.json({ id: patient.id });
       
   } catch (error) {
     console.error(error);
@@ -193,16 +182,10 @@ const deletePatient = async (req, res) => {
       return res.status(404).json({ error: 'Patient not found' });
     }
 
-    const deletedPatient = await patient.destroy();
+    await patient.destroy();
     await audit(req, 'patient.delete', { actor: req.user, target: { type: 'patient', id: patient.id } });
-    
-    // // Send a JSON response indicating success
-    // res.status(200).json({
-    //   message: 'Patient deleted successfully',
-    //   deletedPatient: deletedPatient.toJSON(),
-    // });
 
-    res.redirect('/api/patients/');
+    res.json({ ok: true });
 
   } catch (error) {
     console.error(error);
@@ -235,7 +218,7 @@ const signupPatient = async (req, res) => {
       address_id,
     });
 
-    finishSession(req, res, { id: patient.id, role: 'patient' }, `/api/patients/dashboard/${patient.id}`);
+    finishSession(req, res, { id: patient.id, role: 'patient' }, '/app/dashboard');
     // res.status(201).json({
     //   message: 'Patient created successfully',
     //   patient: patient.toJSON(),
@@ -258,7 +241,7 @@ const loginPatient = async (req, res) => {
     // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
     if (await verifyAdminCredentials(email, password)) {
       await audit(req, 'admin.login', { actor: { role: 'admin' } });
-      return finishSession(req, res, { role: 'admin', email }, '/admin');
+      return finishSession(req, res, { role: 'admin', email }, '/app/admin');
     }
 
     const patient = await Patient.findOne({ where: { email } });
@@ -270,7 +253,7 @@ const loginPatient = async (req, res) => {
     }
 
     await audit(req, 'patient.login', { actor: { role: 'patient', id: patient.id } });
-    finishSession(req, res, { id: patient.id, role: 'patient' }, `/api/patients/dashboard/${patient.id}`);
+    finishSession(req, res, { id: patient.id, role: 'patient' }, '/app/dashboard');
   }
   catch (error) {
     console.error(error);

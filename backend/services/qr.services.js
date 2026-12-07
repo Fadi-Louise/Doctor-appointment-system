@@ -22,7 +22,7 @@ const getDoctorBookingQr = async (req, res, next) => {
         if (!doctor) {
             return res.status(404).json({ error: 'Doctor not found' });
         }
-        await sendQr(res, `${originOf(req)}/book/${doctor.slug}`, req.query.format);
+        await sendQr(res, `${originOf(req)}/app/book/${doctor.slug}`, req.query.format);
     } catch (error) {
         next(error);
     }
@@ -36,40 +36,40 @@ const getAppointmentQr = async (req, res, next) => {
             return res.status(404).json({ error: 'Appointment not found' });
         }
         const token = signVerificationToken(appointment);
-        await sendQr(res, `${originOf(req)}/api/appointments/verify/${token}`, req.query.format);
+        await sendQr(res, `${originOf(req)}/app/verify/${token}`, req.query.format);
     } catch (error) {
         next(error);
     }
 };
 
-// Staff page opened from the QR. Only the appointment's doctor or an admin may view it.
+// Staff verify page (React /app/verify/:token) calls this JSON endpoint. Only the appointment's doctor or an admin may view it.
 const verifyAppointment = async (req, res, next) => {
     try {
         let payload;
         try {
             payload = readVerificationToken(req.params.token);
         } catch {
-            return res.status(400).render('verifyAppointment', { appointment: null, error: 'This QR code is invalid or has expired.' });
+            return res.status(400).json({ error: 'This QR code is invalid or has expired.' });
         }
 
         const appointment = await Appointment.findByPk(payload.appointment_id);
         if (!appointment) {
-            return res.status(404).render('verifyAppointment', { appointment: null, error: 'Appointment not found.' });
+            return res.status(404).json({ error: 'Appointment not found.' });
         }
 
         if (req.user.role === 'doctor' && String(appointment.doctor_id) !== String(req.user.id)) {
-            return res.status(403).render('verifyAppointment', { appointment: null, error: 'This appointment belongs to another doctor.' });
+            return res.status(403).json({ error: 'This appointment belongs to another doctor.' });
         }
 
         const [doctor, patient] = await Promise.all([
-            Doctor.findByPk(appointment.doctor_id),
-            Patient.findByPk(appointment.patient_id),
+            Doctor.findByPk(appointment.doctor_id, { attributes: { exclude: ['password'] } }),
+            Patient.findByPk(appointment.patient_id, { attributes: { exclude: ['password'] } }),
         ]);
         await audit(req, 'appointment.verify', {
             actor: req.user,
             target: { type: 'appointment', id: appointment.id },
         });
-        res.render('verifyAppointment', { appointment, doctor, patient, error: null });
+        res.json({ appointment, doctor, patient });
     } catch (error) {
         next(error);
     }

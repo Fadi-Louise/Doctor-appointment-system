@@ -34,18 +34,11 @@ router.get("/rating/:rating", getReviewsByRating);
 // Create, update, delete routes
 
 router.post("/createReview", requireOwner(['patient', req => req.body.patient_id]), reviewValidator, createReview);
-router.get("/createReview", requireRole('patient'), (req, res) => {
-    res.render("createReview");
-});
 
 router.post("/updateReview", requireReviewAuthor, reviewValidator, updateReview);
-router.get("/updateReview/:id", requireReviewAuthor, (req, res) => {
-    res.render("updateReview", { id: req.params.id });
-});
 
 router.put("/id/:id", requireReviewAuthor, reviewValidator, updateReview);
 
 router.delete("/id/:id", requireReviewAuthor, deleteReview);
 router.post("/deleteReview/:id", requireReviewAuthor, deleteReview);
-module.exports = router;
 module.exports = router;

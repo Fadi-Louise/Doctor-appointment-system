@@ -32,30 +32,17 @@ router.get('/email/:email', requireRole(), getPatientByEmail);
 
 // Create, update, delete patient
 router.post('/create', requireRole(), PatientValidator, createPatient);
-router.get('/create', requireRole(), (req, res) => {
-    res.render('createPatient');
-}); // for the view
 
 // Public sign up and login
 router.post('/signup', PatientValidator, signupPatient);
-router.get('/signup', (req, res) => {
-    res.render('signupPatient');
-}); // for the view
 
 router.post('/login', loginPatient);
-router.get('/login', (req, res) => {
-    res.render('loginPatient');
-}); // for the view
 
 // router.put('/updateAccount', PatientValidator, updatePatient);
-router.post('/updateAccount', requireOwner(['patient', idFrom]), PatientValidator, updatePatient); // for the view
-router.get('/updatePatient/:id', requireOwner(['patient', idFrom]), (req, res) => {
-    const id = req.params.id;
-    res.render('updatePatient', {id: id});
-}); // for the view
+router.post('/updateAccount', requireOwner(['patient', idFrom]), PatientValidator, updatePatient);
 
 router.delete('/deleteAccount/:id', requireOwner(['patient', idFrom]), deletePatient);
-router.post('/deletePatient/:id', requireOwner(['patient', idFrom]), deletePatient); // for the view
+router.post('/deletePatient/:id', requireOwner(['patient', idFrom]), deletePatient);
 
 // Export router
 module.exports = router;
