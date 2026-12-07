@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
+import { formatDateTime } from '../format.js';
 import { errorText, sendJson } from '../api.js';
 import HospitalPhotosPanel from './HospitalPhotosPanel.jsx';
 
@@ -16,7 +17,7 @@ const EMPTY_DOCTOR = {
 };
 
 export default function Admin() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [state, setState] = useState({ data: null, loading: true, denied: false, error: false });
   const [notice, setNotice] = useState(null);
 
@@ -150,10 +151,10 @@ export default function Admin() {
             {appointments.length === 0 && <tr><td colSpan={4} className="empty-cell">{t('admin.noAppointments')}</td></tr>}
             {appointments.map((appointment) => (
               <tr key={appointment.id}>
-                <td>{new Date(appointment.appointment_datetime).toLocaleString()}</td>
+                <td>{formatDateTime(appointment.appointment_datetime, lang)}</td>
                 <td>#{appointment.doctor_id}</td>
                 <td>#{appointment.patient_id}</td>
-                <td>{appointment.status}</td>
+                <td>{t(`status.${appointment.status}`)}</td>
               </tr>
             ))}
           </tbody>

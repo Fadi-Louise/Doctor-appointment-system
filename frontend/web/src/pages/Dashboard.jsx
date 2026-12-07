@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import DoctorProfile from './DoctorProfile.jsx';
+import AvailabilityPanel from './AvailabilityPanel.jsx';
+import { formatDateTime } from '../format.js';
 
-function formatDateTime(value, lang) {
-  return new Date(value).toLocaleString(lang === 'ar' ? 'ar' : 'en-GB');
-}
 
 function formatTime(value, lang) {
   return new Date(value).toLocaleTimeString(lang === 'ar' ? 'ar' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -51,7 +50,7 @@ function DoctorView({ data, t, lang, onDecide, busyId }) {
   const patientCells = (a, withDate) => [
     <Link to={`/appointments/${a.id}`}>{withDate ? formatDateTime(a.appointment_datetime, lang) : formatTime(a.appointment_datetime, lang)}</Link>,
     fullName(a.patient),
-    a.status,
+    t(`status.${a.status}`),
     a.reason || '-',
     a.status === 'pending' ? (
       <div className="decision-actions">
@@ -66,6 +65,7 @@ function DoctorView({ data, t, lang, onDecide, busyId }) {
   return (
     <>
       <DoctorProfile doctorId={doctor.id} />
+      <AvailabilityPanel doctorId={doctor.id} />
 
       <div className="card qr-card">
         <img src={`/api/doctors/booking-qr/${doctor.id}`} alt={t('dash.qrAlt')} width="160" height="160" />

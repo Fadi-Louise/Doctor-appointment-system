@@ -64,6 +64,7 @@ const submitBooking = async (req, res) => {
                 patient_id: patient.id,
                 appointment_datetime: values.appointment_datetime,
                 reason: values.reason,
+                requireOpenSlot: true,
             });
         });
 

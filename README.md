@@ -48,7 +48,8 @@ To use this API:
     The server will not start without `JWT_SECRET`. Create the database by importing `database/hospital_booking.sql`. Set `DB_SYNC=true` only if you want Sequelize to create missing tables from the models instead (it is off by default, because the SQL file already defines the schema).
 
 4. If your database was created before the hospital update, run the one-time migration once from `backend/`: `node db/migrate-hospital.js`. It drops the old `reviews` table, adds the doctor profile and photo columns, creates the hospital gallery and log tables, merges duplicate specialties, and adds the missing unique keys. It stops without changing anything if two doctors share an email, so fix those first. It is safe to run again.
-5. Start the server from `backend/` with `npm start`.
+5. If your database was created before doctors could set their own hours, run `node db/migrate-availability.js` once from `backend/`. It creates the `doctor_availability` table and gives doctors who have no hours Monday to Friday, 09:00 to 17:00 (30-minute visits) as a starting point. It is safe to run again.
+6. Start the server from `backend/` with `npm start`.
 
 ## Authentication and Access Control
 
@@ -56,8 +57,9 @@ To use this API:
 - Admin login uses the same login endpoint with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/app/admin`. The dashboard is not linked from the navigation; the creator opens `/app/admin` directly.
 - Creator dashboard (`/app/admin`, admin only, backed by `GET /api/admin/overview`): add doctor accounts with a temporary password, reset a doctor's password, remove doctors, view and remove appointments and specialties, and upload or delete hospital gallery photos (`/api/admin/hospital-photos`).
 - Doctors edit their own degrees, bio and profile photo (`PUT /api/doctors/account/:id/profile`, `POST /api/doctors/account/:id/photo`). Doctors also upload medical records (images, PDF and Word files) for their appointments.
+- Doctors set the days and times they are open in the dashboard's **Opening hours** panel (`GET`/`PUT /api/doctors/account/:id/availability`): several periods per weekday and a visit length (10 to 120 minutes). Patients only see those times, and the server rejects bookings outside them.
 - Roles:
-  - **Public:** doctor directory with degrees, bio and photo, specialties, booked times per doctor and day, hospital gallery, and public booking.
+  - **Public:** doctor directory with degrees, bio and photo, specialties, each doctor's open and taken times per day, hospital gallery, and public booking.
   - **Owner or admin:** a doctor's own account, profile, photo, dashboard and records.
   - **Admin only:** creating or deleting doctors, specialty, address, and doctor-specialty changes, appointment deletes, and hospital gallery changes.
 - Unauthenticated requests get `401`. Requests from the wrong role or a non-owner get `403`.

@@ -98,6 +98,19 @@ CREATE TABLE IF NOT EXISTS `medical_records` (
   CONSTRAINT `medical_records_doctor_fk` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Weekly opening hours each doctor sets themselves (weekday: 0 = Sunday ... 6 = Saturday). Patients can only book inside these.
+CREATE TABLE IF NOT EXISTS `doctor_availability` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `doctor_id` INT NOT NULL,
+  `weekday` TINYINT NOT NULL,
+  `start_time` TIME NOT NULL,
+  `end_time` TIME NOT NULL,
+  `slot_minutes` INT NOT NULL DEFAULT 30,
+  PRIMARY KEY (`id`),
+  KEY `doctor_availability_doctor_day_idx` (`doctor_id`, `weekday`),
+  CONSTRAINT `doctor_availability_doctor_fk` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Photos of the hospital shown in the public gallery (files in uploads/hospital-photos)
 CREATE TABLE IF NOT EXISTS `hospital_photos` (
   `id` INT NOT NULL AUTO_INCREMENT,
@@ -158,6 +171,12 @@ INSERT INTO `doctors` (`id`, `first_name`, `last_name`, `email`, `phone_number`,
 INSERT INTO `doctor_specialties` (`doctor_id`, `specialty_id`) VALUES
   (1, 1),
   (2, 2);
+
+-- Starting hours for the seeded doctors (Monday to Friday, 09:00 to 17:00, 30-minute visits); doctors change them in their dashboard.
+INSERT INTO `doctor_availability` (`doctor_id`, `weekday`, `start_time`, `end_time`, `slot_minutes`)
+SELECT d.`id`, w.`weekday`, '09:00:00', '17:00:00', 30
+FROM `doctors` d
+CROSS JOIN (SELECT 1 AS `weekday` UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5) w;
 
 INSERT INTO `patients` (`id`, `first_name`, `last_name`, `email`, `phone_number`, `date_of_birth`, `address_id`, `password`) VALUES
   (1, 'Jane', 'Johnson', 'janejohnson@example.com', '+963944100001', '1990-05-15', 1, NULL),

@@ -19,6 +19,7 @@ const { getAllDoctors,
     DOCTOR_PHOTO_FOLDER } = require('../services/doctor.services');
 
 const { getDoctorBookingQr } = require('../services/qr.services');
+const { getAvailability, saveAvailability } = require('../services/availability.services');
 const { requireRole, requireOwner, idFrom } = require('../utils/authMiddleware');
 const { imageUpload } = require('../utils/uploads');
 const { DoctorProfileValidator } = require('../validators/doctorValidators');
@@ -45,6 +46,9 @@ router.put('/account/:id', requireOwner(['doctor', idFrom]), DoctorValidator, up
 router.post('/updateDoctor', requireOwner(['doctor', idFrom]), DoctorValidator, updateDoctor);
 // Doctor edits their own degrees and bio, and uploads a profile photo
 router.put('/account/:id/profile', requireOwner(['doctor', idFrom]), DoctorProfileValidator, updateDoctorProfile);
+// Doctor sets the days and times they are open for booking
+router.get('/account/:id/availability', requireOwner(['doctor', idFrom]), getAvailability);
+router.put('/account/:id/availability', requireOwner(['doctor', idFrom]), saveAvailability);
 router.post('/account/:id/photo', requireOwner(['doctor', idFrom]), imageUpload(DOCTOR_PHOTO_FOLDER, 'photo'), uploadDoctorPhoto);
 router.delete('/account/:id', requireRole(), deleteDoctor);
 router.post('/deleteDoctor/:id', requireRole(), deleteDoctor);

@@ -7,6 +7,8 @@ const HospitalPhoto = require('../models/hospitalPhoto');
 const { ACTIVE_STATUSES } = require('../utils/appointmentRules');
 const { imagePath, imageMimeType } = require('../utils/uploads');
 const { photoUrlFor, DOCTOR_PHOTO_FOLDER } = require('../services/doctor.services');
+const { loadWindows } = require('../services/availability.services');
+const { slotsForWeekday, weekdayOf } = require('../utils/availability');
 
 const router = express.Router();
 
@@ -85,16 +87,20 @@ router.get('/specialties', async (req, res, next) => {
     }
 });
 
-// Booked start times ("HH:MM") for one doctor on one day, so the booking page can mark them as taken
+// For one doctor on one day: every start time they offer ("slots") and which of those are taken ("booked").
+// "scheduled" is false until the doctor has entered any opening hours.
 router.get('/doctors/:slug/availability', async (req, res, next) => {
     try {
         const { date } = req.query;
-        if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00`).getTime())) {
             return res.status(400).json({ error: 'date must be in the format YYYY-MM-DD' });
         }
 
         const doctor = await Doctor.findOne({ where: { slug: req.params.slug }, attributes: ['id'] });
         if (!doctor) return res.status(404).json({ error: 'Doctor not found' });
+
+        const windows = await loadWindows(doctor.id);
+        const slots = slotsForWeekday(windows, weekdayOf(date));
 
         const start = new Date(`${date}T00:00:00`);
         const end = new Date(start);
@@ -114,7 +120,7 @@ router.get('/doctors/:slug/availability', async (req, res, next) => {
             const d = new Date(a.appointment_datetime);
             return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
         });
-        res.json({ date, booked: [...new Set(booked)].sort() });
+        res.json({ date, scheduled: windows.length > 0, slots, booked: [...new Set(booked)].sort() });
     } catch (error) {
         next(error);
     }

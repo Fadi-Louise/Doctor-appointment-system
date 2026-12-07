@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { errorText, sendJson } from '../api.js';
 import RecordsPanel from './RecordsPanel.jsx';
+import { formatDateTime } from '../format.js';
 
 // Mirrors TRANSITIONS in backend/utils/appointmentRules.js; the server enforces it
 const NEXT_STATUSES = {
@@ -13,10 +14,6 @@ const NEXT_STATUSES = {
 };
 
 const ACTIVE_STATUSES = ['pending', 'scheduled'];
-
-function formatDateTime(value, lang) {
-  return new Date(value).toLocaleString(lang === 'ar' ? 'ar' : 'en-GB');
-}
 
 // datetime-local inputs expect local wall-clock time without a timezone
 function toLocalInput(value) {
@@ -125,7 +122,7 @@ export default function AppointmentDetail() {
         <dt>{t('appt.when')}</dt>
         <dd>{formatDateTime(appointment.appointment_datetime, lang)}</dd>
         <dt>{t('appt.status')}</dt>
-        <dd><strong>{appointment.status}</strong></dd>
+        <dd><strong>{t(`status.${appointment.status}`)}</strong></dd>
         <dt>{t('appt.reason')}</dt>
         <dd>{appointment.reason || '-'}</dd>
       </dl>
@@ -136,8 +133,8 @@ export default function AppointmentDetail() {
           <label>
             {t('appt.status')}
             <select name="status" value={form.status} onChange={update}>
-              <option value={appointment.status}>{appointment.status}</option>
-              {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
+              <option value={appointment.status}>{t(`status.${appointment.status}`)}</option>
+              {statusOptions.map((status) => <option key={status} value={status}>{t(`status.${status}`)}</option>)}
             </select>
           </label>
           <label>

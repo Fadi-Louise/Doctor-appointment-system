@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
+import { formatDateTime } from '../format.js';
 
 export default function Verify() {
   const { token } = useParams();
@@ -56,9 +57,9 @@ export default function Verify() {
         <dt>{t('verify.doctor')}</dt>
         <dd>{name(doctor)}</dd>
         <dt>{t('appt.when')}</dt>
-        <dd>{new Date(appointment.appointment_datetime).toLocaleString(lang === 'ar' ? 'ar' : 'en-GB')}</dd>
+        <dd>{formatDateTime(appointment.appointment_datetime, lang)}</dd>
         <dt>{t('appt.status')}</dt>
-        <dd><strong>{appointment.status}</strong></dd>
+        <dd><strong>{t(`status.${appointment.status}`)}</strong></dd>
       </dl>
     </section>
   );

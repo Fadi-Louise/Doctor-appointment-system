@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { errorText, postJson, useApi } from '../api.js';
 import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
+import { formatDateTime } from '../format.js';
 
 const EMPTY_FORM = {
   first_name: '',
@@ -14,10 +15,6 @@ const EMPTY_FORM = {
 };
 
 const pad = (n) => String(n).padStart(2, '0');
-const TIMES = Array.from({ length: 16 }, (_, i) => {
-  const minutes = 9 * 60 + i * 30;
-  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-});
 const todayString = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -37,7 +34,12 @@ export default function Booking() {
   const [time, setTime] = useState('');
   const availability = useApi(`/api/public/doctors/${encodeURIComponent(slug)}/availability?date=${day}`);
   const booked = new Set(availability.data?.booked ?? []);
+  const slots = availability.data?.slots ?? [];
   const slotsReady = !availability.loading && !availability.error;
+  const noSlotsMessage = !slotsReady || slots.length
+    ? null
+    : t(availability.data?.scheduled ? 'booking.dayClosed' : 'booking.noHoursYet');
+  const dayFull = slotsReady && slots.length > 0 && slots.every((slot) => booked.has(slot));
   const [form, setForm] = useState(EMPTY_FORM);
   const [status, setStatus] = useState({ submitting: false, error: '', result: null });
 
@@ -73,7 +75,7 @@ export default function Booking() {
 
   if (status.result) {
     const { appointment } = status.result;
-    const when = new Date(appointment.appointment_datetime).toLocaleString(lang === 'ar' ? 'ar' : 'en-GB');
+    const when = formatDateTime(appointment.appointment_datetime, lang);
     return (
       <section className="container section narrow">
         <h1 className="section-title">{t('booking.thanks')}</h1>
@@ -81,7 +83,7 @@ export default function Booking() {
           {t('booking.received')} {doctorLabel} {t('booking.at')} <strong>{when}</strong>.
         </p>
         <p className="muted">
-          {t('booking.status')}: <strong>{appointment.status}</strong> · {t('booking.reference')} #{appointment.id}
+          {t('booking.status')}: <strong>{t(`status.${appointment.status}`)}</strong> · {t('booking.reference')} #{appointment.id}
         </p>
         <button type="button" className="btn btn-secondary" onClick={() => setStatus({ submitting: false, error: '', result: null })}>
           {t('booking.another')}
@@ -140,8 +142,10 @@ export default function Booking() {
           </label>
           {availability.loading && <p className="muted small" role="status">{t('booking.checking')}</p>}
           {availability.error && <p className="alert" role="alert">{t('booking.availabilityError')}</p>}
+          {noSlotsMessage && <p className="alert" role="status">{noSlotsMessage}</p>}
+          {dayFull && <p className="alert" role="status">{t('booking.dayFull')}</p>}
           <div className="slot-grid" role="group" aria-label={t('booking.when')}>
-            {TIMES.map((slot) => {
+            {slots.map((slot) => {
               const taken = slotsReady && booked.has(slot);
               const past = day === todayString() && slot <= nowTime();
               const disabled = !slotsReady || taken || past;

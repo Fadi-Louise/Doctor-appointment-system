@@ -3,6 +3,8 @@ const Appointment = require("../models/appointment");
 const Doctor = require("../models/doctor");
 const Patient = require("../models/patient");
 const { audit } = require('../utils/audit');
+const { isOpenSlot } = require('../utils/availability');
+const { loadWindows } = require('./availability.services');
 const {
     ACTIVE_STATUSES,
     CREATABLE_STATUSES,
@@ -51,7 +53,7 @@ const getAppointmentById = async (req, res) => {
         }
 
         else {
-            return res.status(404).json({ message: 'Patient not found' });
+            return res.status(404).json({ message: 'Appointment not found' });
         }
     }
     catch (error) {
@@ -144,7 +146,8 @@ const getAppointmentByDate = async (req, res) => {
 
 
 // Books a slot inside an open transaction. Locks the doctor row so bookings for that doctor are serialized.
-const reserveSlot = async (t, { doctor_id, patient_id, appointment_datetime, status = 'pending', reason }) => {
+// With requireOpenSlot (public booking) the time must be a future slot the doctor has opened.
+const reserveSlot = async (t, { doctor_id, patient_id, appointment_datetime, status = 'pending', reason, requireOpenSlot = false }) => {
     const doctor = await Doctor.findByPk(doctor_id, { transaction: t, lock: true });
     if (!doctor) throw httpError(404, 'Doctor not found. Can not create appointment.');
 
@@ -152,6 +155,14 @@ const reserveSlot = async (t, { doctor_id, patient_id, appointment_datetime, sta
     if (!patient) throw httpError(404, 'Patient not found. Can not create appointment.');
 
     const when = toSlot(appointment_datetime);
+    if (requireOpenSlot) {
+        if (Number.isNaN(when.getTime()) || when <= new Date()) {
+            throw httpError(400, 'Please choose a time in the future');
+        }
+        if (!isOpenSlot(await loadWindows(doctor_id, t), when)) {
+            throw httpError(400, 'The doctor is not taking appointments at this time');
+        }
+    }
     if (await findConflict(doctor_id, when, null, t)) {
         throw httpError(409, 'The doctor already has an appointment at this time');
     }
