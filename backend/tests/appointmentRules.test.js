@@ -1,6 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { canTransition, toSlot, ACTIVE_STATUSES } = require('../utils/appointmentRules');
+const { canTransition, statusForDecision, toSlot, ACTIVE_STATUSES } = require('../utils/appointmentRules');
+
+test('doctor accept and decline map to scheduled and canceled from pending', () => {
+  assert.equal(statusForDecision('accept'), 'scheduled');
+  assert.equal(statusForDecision('decline'), 'canceled');
+  assert.equal(canTransition('pending', statusForDecision('accept')), true);
+  assert.equal(canTransition('pending', statusForDecision('decline')), true);
+  assert.equal(statusForDecision('approve'), undefined);
+});
 
 test('allows the forward status path', () => {
   assert.equal(canTransition('pending', 'scheduled'), true);

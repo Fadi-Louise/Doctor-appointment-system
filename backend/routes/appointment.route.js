@@ -10,6 +10,7 @@ const {
     getAppointmentByStatus,
     createAppointment,
     updateAppointment,
+    decideAppointment,
     deleteAppointment
 } = require("../services/appointment.services");
 
@@ -67,6 +68,9 @@ router.post("/create", requireRole(), AppointmentValidator, createAppointment);
 router.put("/update", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
 
 router.post("/update", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
+
+// Doctor accepts or declines a pending request (admins can also act on it)
+router.put("/:id/decision", requireAppointmentParticipant, decideAppointment);
 
 // Delete is admin-only
 router.delete("/delete/:id", requireRole(), deleteAppointment);

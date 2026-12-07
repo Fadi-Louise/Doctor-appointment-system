@@ -7,6 +7,7 @@ const {
     ACTIVE_STATUSES,
     CREATABLE_STATUSES,
     canTransition,
+    statusForDecision,
     toSlot,
 } = require("../utils/appointmentRules");
 
@@ -265,6 +266,36 @@ const deleteAppointment = async (req, res) => {
     if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
 }
 
+// Doctor accepts (pending -> scheduled) or declines (pending -> canceled) a booking request
+const decideAppointment = async (req, res) => {
+    const id = req.params.id;
+    const status = statusForDecision(req.body.decision);
+    if (!status) return res.status(400).json({ error: 'decision must be accept or decline' });
+
+    try {
+        await Appointment.sequelize.transaction(async (t) => {
+            const appointment = await Appointment.findByPk(id, { transaction: t, lock: true });
+            if (!appointment) throw httpError(404, 'Appointment not found');
+            if (appointment.status !== 'pending') {
+                throw httpError(409, `Only pending requests can be decided, this one is ${appointment.status}`);
+            }
+            if (!canTransition(appointment.status, status)) {
+                throw httpError(409, `An appointment cannot change from ${appointment.status} to ${status}`);
+            }
+            await appointment.update({ status }, { transaction: t });
+        });
+
+        await audit(req, 'appointment.decision', { actor: req.user, target: { type: 'appointment', id: Number(id) } });
+        res.json({ id: Number(id), status });
+    }
+
+    catch (error) {
+        if (error.status) return res.status(error.status).json({ error: error.message });
+        console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
 
 module.exports = {
     getAllAppointments,
@@ -276,5 +307,6 @@ module.exports = {
     reserveSlot,
     httpError,
     updateAppointment,
+    decideAppointment,
     deleteAppointment
 }

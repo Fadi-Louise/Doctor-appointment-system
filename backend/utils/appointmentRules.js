@@ -14,6 +14,11 @@ const TRANSITIONS = {
 
 const canTransition = (from, to) => from === to || TRANSITIONS[from].includes(to);
 
+// A doctor's answer to a pending request
+const DECISION_STATUSES = { accept: 'scheduled', decline: 'canceled' };
+
+const statusForDecision = (decision) => DECISION_STATUSES[decision];
+
 // Appointments are booked to whole seconds, because MySQL DATETIME drops milliseconds
 const toSlot = (value) => {
     const date = new Date(value);
@@ -24,5 +29,6 @@ module.exports = {
     ACTIVE_STATUSES,
     CREATABLE_STATUSES,
     canTransition,
+    statusForDecision,
     toSlot,
 };

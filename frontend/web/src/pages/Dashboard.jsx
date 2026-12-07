@@ -46,13 +46,19 @@ function AppointmentTable({ headers, rows, empty }) {
   );
 }
 
-function DoctorView({ data, t, lang }) {
+function DoctorView({ data, t, lang, onDecide, busyId }) {
   const { doctor } = data;
   const patientCells = (a, withDate) => [
     <Link to={`/appointments/${a.id}`}>{withDate ? formatDateTime(a.appointment_datetime, lang) : formatTime(a.appointment_datetime, lang)}</Link>,
     fullName(a.patient),
     a.status,
     a.reason || '-',
+    a.status === 'pending' ? (
+      <div className="decision-actions">
+        <button type="button" className="btn btn-primary btn-sm" disabled={busyId === a.id} onClick={() => onDecide(a.id, 'accept')}>{t('dash.accept')}</button>
+        <button type="button" className="btn btn-danger btn-sm" disabled={busyId === a.id} onClick={() => onDecide(a.id, 'decline')}>{t('dash.decline')}</button>
+      </div>
+    ) : '-',
   ];
 
   return (
@@ -77,13 +83,13 @@ function DoctorView({ data, t, lang }) {
 
       <h2 className="dash-heading">{t('dash.todayList')}</h2>
       <AppointmentTable
-        headers={[t('dash.time'), t('dash.patient'), t('dash.status'), t('dash.reason')]}
+        headers={[t('dash.time'), t('dash.patient'), t('dash.status'), t('dash.reason'), t('dash.actions')]}
         rows={data.todayAppointments.map((a) => ({ key: a.id, cells: patientCells(a, false) }))}
         empty={t('dash.noToday')}
       />
       <h2 className="dash-heading">{t('dash.upcomingRequests')}</h2>
       <AppointmentTable
-        headers={[t('dash.when'), t('dash.patient'), t('dash.status'), t('dash.reason')]}
+        headers={[t('dash.when'), t('dash.patient'), t('dash.status'), t('dash.reason'), t('dash.actions')]}
         rows={data.upcoming.map((a) => ({ key: a.id, cells: patientCells(a, true) }))}
         empty={t('dash.noUpcoming')}
       />
@@ -95,6 +101,8 @@ export default function Dashboard() {
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
   const [state, setState] = useState({ loading: true, error: false, data: null });
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -124,6 +132,28 @@ export default function Dashboard() {
     };
   }, [navigate]);
 
+  // Accepts or declines a pending request, then reloads the dashboard
+  async function decide(appointmentId, decision) {
+    setBusyId(appointmentId);
+    setActionError(false);
+    try {
+      const response = await fetch(`/api/appointments/${appointmentId}/decision`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ decision }),
+      });
+      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+      const refresh = await fetch(`/api/doctors/dashboard/${state.data.doctor.id}`, { headers: { Accept: 'application/json' } });
+      if (!refresh.ok) throw new Error(`Request failed: ${refresh.status}`);
+      setState({ loading: false, error: false, data: await refresh.json() });
+    } catch {
+      setActionError(true);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   if (state.loading) return <p className="container section muted">{t('dash.loading')}</p>;
   if (state.error) return <p className="container section alert" role="alert">{t('dash.error')}</p>;
 
@@ -133,7 +163,8 @@ export default function Dashboard() {
         <h1>{`${t('dash.welcomeDoctor')} ${fullName(state.data.doctor)}`}</h1>
       </header>
 
-      <DoctorView data={state.data} t={t} lang={lang} />
+      {actionError && <p className="alert" role="alert">{t('dash.decisionFailed')}</p>}
+      <DoctorView data={state.data} t={t} lang={lang} onDecide={decide} busyId={busyId} />
     </section>
   );
 }

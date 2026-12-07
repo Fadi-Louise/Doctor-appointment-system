@@ -153,7 +153,7 @@ export default function Booking() {
                   className={classes}
                   disabled={disabled}
                   aria-pressed={time === slot}
-                  onClick={() => setTime(slot)}
+                  onClick={() => setTime(time === slot ? '' : slot)}
                 >
                   {time === slot && <span className="slot-check" aria-hidden="true">✓</span>}
                   <span className="slot-time">{slot}</span>
