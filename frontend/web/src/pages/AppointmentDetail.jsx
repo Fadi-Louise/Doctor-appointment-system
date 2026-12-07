@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { sendJson } from '../api.js';
+import ReviewForm from './ReviewForm.jsx';
 
 // Mirrors TRANSITIONS in backend/utils/appointmentRules.js; the server enforces it
 const NEXT_STATUSES = {
@@ -159,6 +160,10 @@ export default function AppointmentDetail() {
         </form>
       ) : (
         <p className="muted">{t('appt.final')}</p>
+      )}
+
+      {isPatient && appointment.status === 'completed' && (
+        <ReviewForm patientId={appointment.patient_id} doctorId={appointment.doctor_id} />
       )}
     </section>
   );

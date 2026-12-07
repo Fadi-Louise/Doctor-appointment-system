@@ -53,8 +53,8 @@ To use this API:
 ## Authentication and Access Control
 
 - Patient signup and login (`/api/patients/signup`, `/api/patients/login`) and doctor login (`/api/doctors/login`) set an httpOnly `access_token` cookie. Doctors cannot sign up; their accounts are created by the creator. API clients can instead send `Authorization: Bearer <token>`.
-- Admin login uses the same login endpoints with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/admin`. The dashboard is not linked from the navigation; the creator opens `/admin` directly.
-- Creator dashboard (`/admin`, admin only): add doctor accounts with a temporary password, reset a doctor's password, remove doctors, and view and remove patients, appointments and specialties.
+- Admin login uses the same login endpoints with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/app/admin`. The dashboard is not linked from the navigation; the creator opens `/app/admin` directly.
+- Creator dashboard (`/app/admin`, admin only, backed by `GET /api/admin/overview`): add doctor accounts with a temporary password, reset a doctor's password, remove doctors, and view and remove patients, appointments and specialties.
 - Roles:
   - **Public:** patient signup and login, doctor login, doctor directory and search, specialties, addresses, and reviews by doctor.
   - **Owner or admin:** a patient's or doctor's own account, and appointments or reviews for that user.
@@ -68,12 +68,9 @@ To use this API:
 
 ## User Interface
 
-- User-facing pages use Bootstrap 5.3.2 through the shared `backend/views/partials/head.ejs` and `foot.ejs`. Pass `title` to the head partial to set the page title.
-- Shared styles are in `frontend/public/styles/custom.css`. Shared behavior is in `frontend/public/scripts/app.js`: while a form submits, its submit button is disabled and shows "Please wait...". Add `data-no-loading` to a form to opt out.
-- Pages converted: home, patient and doctor login, creator dashboard, doctor dashboard, patient dashboard, public booking and confirmation, QR verification, and the doctor and patient appointment lists. Tables turn into cards on mobile. The appointment lists show an empty state when there are no appointments.
-- Admin and CRUD pages (`create*`, `update*`, `detail*`, `header.ejs`, `menu.ejs`) are unchanged and still use Bootstrap 4.
-- Language: English and Arabic are supported. The public pages (home, login, and the shared nav and footer) are translated. Arabic switches the page to right-to-left with Bootstrap RTL and the Cairo font. Strings live in `backend/locales/en.json` and `backend/locales/ar.json`. The `lang` cookie is set by `GET /lang/:code?next=<local path>` (see `backend/utils/i18n.js`). Other pages are still English.
-- Luxury React frontend: `frontend/web/` (React 18 + Vite + react-router) is served at `/app/` beside the server-rendered pages. It has its own English/Arabic switch and is mobile-friendly. It reads only the public JSON endpoints `GET /api/public/doctors` (id and name only) and `GET /api/public/specialties`.
+- Luxury React frontend: `frontend/web/` (React 18 + Vite + react-router) is served at `/app/`. Every page is React and reads JSON from the API. It has an English/Arabic switch (Arabic is right-to-left), a mobile-first layout, and the design lives in `frontend/web/src/styles.css`.
+- Pages: home, doctor directory, public booking (`/app/book/:slug`), sign in and patient signup, patient and doctor dashboards, appointment details (with a review form for completed visits), the creator dashboard (`/app/admin`), and check-in verification (`/app/verify/:token`, opened by the appointment QR for doctors).
+- The backend only returns JSON. Login and signup responses include a `redirect` path that the React app follows.
 - Develop the React app with `npm install` then `npm run dev` in `frontend/web/` (Vite proxies `/api` to `localhost:3001`). Build with `npm run build`. The Docker frontend image builds it in a first stage and copies `dist` to `/usr/share/nginx/html/app/`.
 
 ## Testing
@@ -86,15 +83,15 @@ To use this API:
 
 The project is split into three folders:
 
-- `backend/`: the Express app (`index.js`, routes, services, models, EJS views, tests) and its `Dockerfile`. Its `db/configSqlz.js` holds the Sequelize connection.
-- `frontend/`: static files in `frontend/public/` (CSS, JS, images), plus `nginx.conf` and its `Dockerfile`.
+- `backend/`: the Express JSON API (`index.js`, routes, services, models, tests) and its `Dockerfile`. Its `db/configSqlz.js` holds the Sequelize connection.
+- `frontend/`: `web/` (the React app) plus `nginx.conf` and its `Dockerfile`.
 - `database/`: `appointmens_booking.sql`, the schema and seed data.
 
 The stack has three services, defined in `docker-compose.yml`:
 
 - `mysql`: MySQL 8.0. On first start with an empty volume it imports `database/appointmens_booking.sql`.
 - `backend`: the Express app (`backend/Dockerfile`), port 3001 inside the network only.
-- `frontend`: nginx (`frontend/Dockerfile`, `frontend/nginx.conf`). It serves `frontend/public/` directly and proxies all other requests to the backend. Published on `HTTP_PORT` (default 8080).
+- `frontend`: nginx (`frontend/Dockerfile`, `frontend/nginx.conf`). It serves the React build under `/app/` and proxies all other requests to the backend. Published on `HTTP_PORT` (default 8080).
 
 Run it:
 
@@ -126,8 +123,7 @@ Notes:
 - [Node.js](https://nodejs.org/)
 - [Express.js](https://expressjs.com/)
 - [MySQL](https://www.mysql.com/) with [Sequelize](https://sequelize.org/) and [mysql2](https://www.npmjs.com/package/mysql2)
-- [EJS](https://ejs.co/) with [ejs-mate](https://www.npmjs.com/package/ejs-mate) for views
-- [Bootstrap](https://getbootstrap.com/) 5.3.2 for user-facing pages
+- [React](https://react.dev/) with [Vite](https://vitejs.dev/) and [react-router](https://reactrouter.com/) for the user interface
 - [JWT](https://jwt.io/)
 - [bcrypt](https://www.npmjs.com/package/bcrypt)
 - [express-validator](https://express-validator.github.io/docs/)
@@ -183,7 +179,7 @@ Access levels: "admin" means an admin session or token. "owner" means the patien
 - Retrieve Doctor by Phone Number: `GET /api/doctors/phone/:phone_number` (public)
 - Retrieve Doctor by Email: `GET /api/doctors/email/:email` (public)
 - Create a New Doctor: `POST /api/doctors/create` (admin, DoctorValidator)
-- Doctor accounts are created only by the creator in the dashboard: `POST /admin/doctors` (admin, DoctorValidator; requires `clinic_address_id`, optional `specialty`). There is no public doctor signup.
+- Doctor accounts are created only by the creator in the dashboard: `POST /api/admin/doctors` (admin, DoctorValidator; requires `clinic_address_id`, optional `specialty`). There is no public doctor signup.
 - Login: `POST /api/doctors/login` (redirects to the doctor dashboard on success)
 - Booking QR: `GET /api/doctors/booking-qr/:id` (owner doctor or admin). Returns a PNG of the `/book/:slug` link to print or share. Add `?format=svg` for SVG.
 - Doctor Dashboard: `GET /api/doctors/dashboard/:id` (owner doctor or admin). Shows today's counts (pending, scheduled, completed, excluding canceled), today's appointments, and the next 20 upcoming pending or scheduled appointments, with Update and Send WhatsApp links.

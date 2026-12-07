@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { postJson } from '../api.js';
+import SignupForm from './SignupForm.jsx';
 
 const ENDPOINTS = {
   patient: '/api/patients/login',
@@ -34,7 +35,7 @@ export default function Login() {
       <p className="lead">{t('login.lead')}</p>
 
       <div className="tabs" role="tablist">
-        {['patient', 'doctor'].map((key) => (
+        {['patient', 'doctor', 'signup'].map((key) => (
           <button
             key={key}
             type="button"
@@ -43,13 +44,14 @@ export default function Login() {
             className={role === key ? 'tab active' : 'tab'}
             onClick={() => setRole(key)}
           >
-            {t(`login.${key}`)}
+            {t(key === 'signup' ? 'login.signup' : `login.${key}`)}
           </button>
         ))}
       </div>
 
       {status.error && <p className="alert" role="alert">{t('login.error')}</p>}
 
+      {role === 'signup' ? <SignupForm /> : (
       <form className="booking-form" onSubmit={submit}>
         <label>
           {t('login.email')}
@@ -63,6 +65,7 @@ export default function Login() {
           {status.submitting ? t('login.submitting') : t('login.submit')}
         </button>
       </form>
+      )}
     </section>
   );
 }
