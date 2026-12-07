@@ -1410,11 +1410,12 @@ button.btn:disabled,
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
-.surgery-showcase .surgery-facts li { height: 3.2rem; box-sizing: border-box; overflow: hidden; }
+.surgery-showcase .surgery-facts li { height: 3rem; box-sizing: border-box; overflow: hidden; }
 .surgery-showcase .surgery-facts li strong {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: block;
+  width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   overflow: hidden;
 }
 .surgery-photo { width: 100%; max-height: 320px; object-fit: cover; border-radius: var(--radius); box-shadow: var(--shadow); }
