@@ -21,9 +21,10 @@ const Patient = db.define('Patient', {
     allowNull: false,
   },
 
+  // Optional for guests; when given it must be a valid email
   email: {
     type: DataTypes.STRING(150),
-    allowNull: false,
+    allowNull: true,
     validate: {
       isEmail: true,
     },

@@ -7,7 +7,7 @@ const BookingChecks = [
 
     body('last_name').trim().isLength({ min: 2, max: 200 }).withMessage('Last name must be between 2 and 200 characters'),
 
-    body('email').trim().isEmail().withMessage('A valid email is required'),
+    body('email').optional({ values: 'falsy' }).trim().isEmail().withMessage('A valid email is required'),
 
     phoneCheck('phone_number'),
 

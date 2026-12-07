@@ -5,13 +5,16 @@ const { reserveSlot, httpError } = require('./appointment.services');
 const { audit } = require('../utils/audit');
 
 // Looks for a registered account first. Guest records with the same email are reused.
+// Without an email there is nothing to match on, so every booking gets its own guest record.
 const findOrCreateGuest = async (values, t) => {
-    const matches = await Patient.findAll({ where: { email: values.email }, transaction: t, lock: true });
+    if (values.email) {
+        const matches = await Patient.findAll({ where: { email: values.email }, transaction: t, lock: true });
 
-    if (matches.some((patient) => patient.password)) {
-        throw httpError(409, 'This email has an account. Log in to book an appointment.');
+        if (matches.some((patient) => patient.password)) {
+            throw httpError(409, 'This email has an account. Log in to book an appointment.');
+        }
+        if (matches.length) return matches[0];
     }
-    if (matches.length) return matches[0];
 
     return Patient.create({
         first_name: values.first_name,
@@ -25,7 +28,7 @@ const findOrCreateGuest = async (values, t) => {
 const pickValues = (body) => ({
     first_name: body.first_name?.trim(),
     last_name: body.last_name?.trim(),
-    email: body.email?.trim(),
+    email: body.email?.trim() || null,
     phone_number: body.phone_number,
     date_of_birth: body.date_of_birth,
     appointment_datetime: body.appointment_datetime,

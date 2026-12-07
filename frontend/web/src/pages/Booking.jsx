@@ -121,7 +121,7 @@ export default function Booking() {
         </div>
         <label>
           {t('booking.email')}
-          <input type="email" name="email" value={form.email} onChange={update} required />
+          <input type="email" name="email" value={form.email} onChange={update} />
         </label>
         <label>
           {t('booking.phone')}

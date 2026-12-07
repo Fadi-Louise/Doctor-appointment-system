@@ -77,6 +77,9 @@ const migrate = async () => {
   await addColumnIfMissing('doctors', 'bio', 'TEXT NULL');
   await addColumnIfMissing('doctors', 'photo_name', 'VARCHAR(80) NULL');
 
+  // Patient email is optional on the public booking form
+  await sequelize.query('ALTER TABLE patients MODIFY email VARCHAR(150) NULL');
+
   // 3. Duplicate doctor emails must be fixed by hand; the unique key cannot be added until they are
   if (!(await indexExists('doctors', 'doctors_email_unique'))) {
     const duplicates = await sequelize.query(
