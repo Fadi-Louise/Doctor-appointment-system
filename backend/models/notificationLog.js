@@ -51,6 +51,7 @@ const NotificationLog = db.define("NotificationLog", {
         defaultValue: DataTypes.NOW,
     },
 }, {
+    tableName: 'notification_logs',
     timestamps: false,
 });
 

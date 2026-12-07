@@ -7,6 +7,12 @@ const Patient = require("../models/patient");
 const { finishSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
+const { removeUploadedFile } = require('../utils/uploads');
+
+const DOCTOR_PHOTO_FOLDER = 'doctor-photos';
+
+// Public URL for a doctor's photo, or null when none was uploaded
+const photoUrlFor = (doctor) => (doctor.photo_name ? `/api/public/doctors/${doctor.slug}/photo` : null);
 // Creates a doctor and optional specialty; returns null when the clinic address does not exist
 const createDoctorRecord = async (body) => {
   const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id, specialty } = body;
@@ -154,6 +160,51 @@ const updateDoctor = async (req, res) => {
   }
 };
 
+// Doctor edits the public profile fields shown on the hospital site
+const updateDoctorProfile = async (req, res) => {
+  try {
+    const doctor = await Doctor.findByPk(req.params.id);
+    if (!doctor) {
+      return res.status(404).json({ error: 'Doctor not found' });
+    }
+
+    const clean = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+    doctor.degrees = clean(req.body.degrees);
+    doctor.bio = clean(req.body.bio);
+    await doctor.save();
+
+    res.json({ id: doctor.id, degrees: doctor.degrees, bio: doctor.bio, photo_url: photoUrlFor(doctor) });
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// Doctor uploads a profile photo; the previous file is removed
+const uploadDoctorPhoto = async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'Choose an image to upload' });
+  }
+  try {
+    const doctor = await Doctor.findByPk(req.params.id);
+    if (!doctor) {
+      await removeUploadedFile(DOCTOR_PHOTO_FOLDER, req.file.filename);
+      return res.status(404).json({ error: 'Doctor not found' });
+    }
+
+    const previous = doctor.photo_name;
+    doctor.photo_name = req.file.filename;
+    await doctor.save();
+    await removeUploadedFile(DOCTOR_PHOTO_FOLDER, previous);
+
+    res.json({ id: doctor.id, photo_url: photoUrlFor(doctor) });
+  } catch (error) {
+    console.error(error);
+    await removeUploadedFile(DOCTOR_PHOTO_FOLDER, req.file.filename);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 // Login doctor
 const loginDoctor = async (req, res) => {
   const { email, password } = req.body;
@@ -278,7 +329,11 @@ module.exports = {
   createDoctor,
   createDoctorRecord,
   updateDoctor,
+  updateDoctorProfile,
+  uploadDoctorPhoto,
   deleteDoctor,
   loginDoctor,
   getDoctorDashboard,
+  photoUrlFor,
+  DOCTOR_PHOTO_FOLDER,
 };

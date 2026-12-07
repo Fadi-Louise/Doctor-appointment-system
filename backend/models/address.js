@@ -24,6 +24,7 @@ const Address = db.define('Address', {
     allowNull: true,
   },
 },{
+  tableName: 'addresses',
   timestamps: false,
 });
 

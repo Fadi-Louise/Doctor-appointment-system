@@ -51,6 +51,7 @@ const Patient = db.define('Patient', {
   },
   
 }, {
+  tableName: 'patients',
   // Checking to hash before inserting into database
   
   hooks: {

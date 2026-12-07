@@ -8,6 +8,9 @@ RUN npm ci --omit=dev
 
 COPY . .
 
+# Upload folders are created at runtime; the node user must be able to write them
+RUN mkdir -p uploads && chown node:node uploads
+
 USER node
 EXPOSE 3001
 

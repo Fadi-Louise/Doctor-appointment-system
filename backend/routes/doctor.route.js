@@ -11,12 +11,17 @@ const { getAllDoctors,
     getDoctorByEmail,
     createDoctor,
     updateDoctor,
+    updateDoctorProfile,
+    uploadDoctorPhoto,
     deleteDoctor,
     loginDoctor,
-    getDoctorDashboard } = require('../services/doctor.services');
+    getDoctorDashboard,
+    DOCTOR_PHOTO_FOLDER } = require('../services/doctor.services');
 
 const { getDoctorBookingQr } = require('../services/qr.services');
 const { requireRole, requireOwner, idFrom } = require('../utils/authMiddleware');
+const { imageUpload } = require('../utils/uploads');
+const { DoctorProfileValidator } = require('../validators/doctorValidators');
 
 const router = express.Router();
 
@@ -38,6 +43,9 @@ router.post('/create', requireRole(), DoctorValidator, createDoctor);
 
 router.put('/account/:id', requireOwner(['doctor', idFrom]), DoctorValidator, updateDoctor);
 router.post('/updateDoctor', requireOwner(['doctor', idFrom]), DoctorValidator, updateDoctor);
+// Doctor edits their own degrees and bio, and uploads a profile photo
+router.put('/account/:id/profile', requireOwner(['doctor', idFrom]), DoctorProfileValidator, updateDoctorProfile);
+router.post('/account/:id/photo', requireOwner(['doctor', idFrom]), imageUpload(DOCTOR_PHOTO_FOLDER, 'photo'), uploadDoctorPhoto);
 router.delete('/account/:id', requireRole(), deleteDoctor);
 router.post('/deleteDoctor/:id', requireRole(), deleteDoctor);
 

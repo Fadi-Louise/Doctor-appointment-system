@@ -21,7 +21,7 @@ const sequelize = new Sequelize(
   }
 })();
 
-// The schema is provided by database/appointmens_booking.sql, so sync is opt-in.
+// The schema is provided by database/hospital_booking.sql (and db/migrate-hospital.js for existing databases), so sync is opt-in.
 if (process.env.DB_SYNC === 'true') {
   sequelize.sync()
     .then(() => console.log('Sequelize models synchronized with the database'))

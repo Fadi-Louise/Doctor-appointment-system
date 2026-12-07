@@ -52,6 +52,7 @@ const AuditLog = db.define("AuditLog", {
         defaultValue: DataTypes.NOW,
     },
 }, {
+    tableName: 'audit_logs',
     timestamps: false,
 });
 

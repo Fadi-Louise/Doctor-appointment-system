@@ -1,6 +1,23 @@
 const { body, validationResult } = require('express-validator');
 const { phoneCheck } = require('./phone');
 
+// Public profile fields; every field is optional so a doctor can clear them
+const DoctorProfileValidator = [
+    body('degrees').optional({ values: 'null' })
+        .isString().isLength({ max: 255 }).withMessage('Degrees must be at most 255 characters'),
+
+    body('bio').optional({ values: 'null' })
+        .isString().isLength({ max: 2000 }).withMessage('Bio must be at most 2000 characters'),
+
+    (req, res, next) => {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({errors: errors.array()});
+        }
+        next();
+    }
+];
+
 const DoctorValidator = [
     
     body('first_name').exists().isLength({min: 3}).
@@ -34,4 +51,4 @@ const DoctorValidator = [
         }
 ];
 
-module.exports = {DoctorValidator};
+module.exports = {DoctorValidator, DoctorProfileValidator};

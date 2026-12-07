@@ -38,6 +38,7 @@ const Appointment = db.define("Appointment", {
         allowNull:true,
     },
 } , {
+    tableName: 'appointments',
     timestamps: false,
 });
 

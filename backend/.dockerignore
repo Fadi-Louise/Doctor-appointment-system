@@ -7,5 +7,6 @@ npm-debug.log*
 .github
 .vscode
 coverage
+uploads
 *.md
 docker-compose.yml

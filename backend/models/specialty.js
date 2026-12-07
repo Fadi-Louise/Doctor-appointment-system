@@ -14,6 +14,7 @@ const Specialty = db.define('Specialty', {
         allowNull: false,
     },
 }, {
+    tableName: 'specialties',
     timestamps: false
 });
 

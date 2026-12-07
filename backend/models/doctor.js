@@ -58,6 +58,22 @@ const Doctor = db.define('Doctor', {
     unique: true,
   },
 
+  degrees: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
+
+  bio: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+
+  // Stored file name under uploads/doctor-photos; null until a photo is uploaded
+  photo_name: {
+    type: DataTypes.STRING(80),
+    allowNull: true,
+  },
+
 },
 
   {
@@ -82,6 +98,7 @@ const Doctor = db.define('Doctor', {
       }
     },
 
+    tableName: 'doctors',
     timestamps: false,
   });
 
