@@ -68,6 +68,31 @@ const isOpenSlot = (windows, when) =>
     slotsForWeekday(windows, when.getDay()).includes(`${pad(when.getHours())}:${pad(when.getMinutes())}`)
     && when.getSeconds() === 0;
 
+const dateKey = (when) => `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
+const timeKey = (when) => `${pad(when.getHours())}:${pad(when.getMinutes())}`;
+
+// Slots of a "YYYY-MM-DD" day that are already over at "now"
+const passedSlots = (slots, date, now) => {
+    const [year, month, day] = date.split('-').map(Number);
+    return slots.filter((slot) => {
+        const [hours, minutes] = slot.split(':').map(Number);
+        return new Date(year, month - 1, day, hours, minutes) <= now;
+    });
+};
+
+// First day after "date" (within horizonDays) with a slot that is neither booked nor over. bookedByDate: { 'YYYY-MM-DD': ['HH:MM'] }
+const nextOpenDate = (windows, bookedByDate, date, now, horizonDays = 60) => {
+    const [year, month, day] = date.split('-').map(Number);
+    for (let offset = 1; offset <= horizonDays; offset += 1) {
+        const candidate = new Date(year, month - 1, day + offset);
+        const key = dateKey(candidate);
+        const taken = new Set(bookedByDate[key] ?? []);
+        const over = new Set(passedSlots(slotsForWeekday(windows, candidate.getDay()), key, now));
+        if (slotsForWeekday(windows, candidate.getDay()).some((slot) => !taken.has(slot) && !over.has(slot))) return key;
+    }
+    return null;
+};
+
 module.exports = {
     SLOT_LENGTHS,
     MAX_WINDOWS,
@@ -76,4 +101,8 @@ module.exports = {
     slotsForWeekday,
     weekdayOf,
     isOpenSlot,
+    dateKey,
+    timeKey,
+    passedSlots,
+    nextOpenDate,
 };

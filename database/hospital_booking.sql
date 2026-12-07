@@ -66,6 +66,30 @@ CREATE TABLE IF NOT EXISTS `patients` (
   CONSTRAINT `patients_address_fk` FOREIGN KEY (`address_id`) REFERENCES `addresses` (`id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- The surgeries the hospital offers (shown on the landing page and booked on /surgery)
+CREATE TABLE IF NOT EXISTS `surgery_types` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `specialty_id` INT NOT NULL,
+  `slug` VARCHAR(80) NOT NULL,
+  `icon` VARCHAR(16) NULL,
+  `name_en` VARCHAR(150) NOT NULL,
+  `name_ar` VARCHAR(150) NOT NULL,
+  `summary_en` TEXT NOT NULL,
+  `summary_ar` TEXT NOT NULL,
+  `anesthesia_en` VARCHAR(120) NOT NULL,
+  `anesthesia_ar` VARCHAR(120) NOT NULL,
+  `preparation_en` TEXT NOT NULL,
+  `preparation_ar` TEXT NOT NULL,
+  `recovery_en` TEXT NOT NULL,
+  `recovery_ar` TEXT NOT NULL,
+  `duration_minutes` INT NOT NULL,
+  `hospital_stay_days` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `surgery_types_slug_unique` (`slug`),
+  KEY `surgery_types_specialty_idx` (`specialty_id`),
+  CONSTRAINT `surgery_types_specialty_fk` FOREIGN KEY (`specialty_id`) REFERENCES `specialties` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `appointments` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `patient_id` INT NOT NULL,
@@ -73,9 +97,13 @@ CREATE TABLE IF NOT EXISTS `appointments` (
   `appointment_datetime` DATETIME NOT NULL,
   `status` ENUM('pending','scheduled','canceled','completed') NOT NULL DEFAULT 'pending',
   `reason` TEXT NULL,
+  `type` ENUM('consultation','surgery') NOT NULL DEFAULT 'consultation',
+  `surgery_type_id` INT NULL,
   PRIMARY KEY (`id`),
   KEY `appointments_patient_idx` (`patient_id`),
   KEY `appointments_doctor_time_idx` (`doctor_id`, `appointment_datetime`),
+  KEY `appointments_surgery_idx` (`surgery_type_id`),
+  CONSTRAINT `appointments_surgery_fk` FOREIGN KEY (`surgery_type_id`) REFERENCES `surgery_types` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `appointments_patient_fk` FOREIGN KEY (`patient_id`) REFERENCES `patients` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `appointments_doctor_fk` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -162,6 +190,19 @@ INSERT INTO `specialties` (`id`, `name`) VALUES
   (1, 'Cardiology'),
   (2, 'Dermatology'),
   (3, 'Orthopedics');
+
+-- SURGERY_SEED_START
+INSERT INTO `surgery_types` (`specialty_id`, `slug`, `icon`, `name_en`, `name_ar`, `summary_en`, `summary_ar`, `anesthesia_en`, `anesthesia_ar`, `preparation_en`, `preparation_ar`, `recovery_en`, `recovery_ar`, `duration_minutes`, `hospital_stay_days`) VALUES
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Cardiology'), 'coronary-bypass', '❤️', 'Coronary artery bypass', 'جراحة تجاوز الشريان التاجي', 'Restores blood flow to the heart by bypassing blocked coronary arteries with healthy vessels.', 'تعيد تدفق الدم إلى القلب عبر تجاوز الشرايين التاجية المسدودة باستخدام أوعية سليمة.', 'General anesthesia', 'تخدير عام', 'Fast for 8 hours, stop blood thinners as instructed, bring your recent heart tests and medication list.', 'الصيام 8 ساعات، وإيقاف مميعات الدم حسب التعليمات، وإحضار فحوص القلب الأخيرة وقائمة الأدوية.', 'About 7 days in hospital, then 6 to 12 weeks of gradual recovery with cardiac rehabilitation.', 'حوالي 7 أيام في المستشفى ثم 6 إلى 12 أسبوعاً من التعافي التدريجي مع إعادة التأهيل القلبي.', 240, 7),
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Cardiology'), 'pacemaker-implant', '💓', 'Pacemaker implantation', 'زرع جهاز تنظيم ضربات القلب', 'A small device is placed under the skin to keep the heart beating at a safe, steady rhythm.', 'يُوضع جهاز صغير تحت الجلد للحفاظ على انتظام ضربات القلب بشكل آمن.', 'Local anesthesia with sedation', 'تخدير موضعي مع مهدئ', 'Fast for 6 hours, shower with antiseptic soap the night before, and tell us about any allergies.', 'الصيام 6 ساعات، والاستحمام بصابون مطهر في الليلة السابقة، وإخبارنا بأي حساسية.', 'Home the next day. Avoid lifting the arm above shoulder level for 4 weeks.', 'العودة إلى المنزل في اليوم التالي، وتجنب رفع الذراع فوق مستوى الكتف لمدة 4 أسابيع.', 90, 1),
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Cardiology'), 'angioplasty-stent', '🫀', 'Angioplasty and stent', 'رأب الأوعية وتركيب الدعامة', 'A balloon and a small mesh tube (stent) open a narrowed heart artery through a thin catheter.', 'يُفتح الشريان المتضيق في القلب باستخدام بالون ودعامة شبكية صغيرة عبر قسطرة رفيعة.', 'Local anesthesia with light sedation', 'تخدير موضعي مع مهدئ خفيف', 'Fast for 6 hours, take your regular heart medication unless told otherwise, and arrange a ride home.', 'الصيام 6 ساعات، ومواصلة أدوية القلب المعتادة ما لم يُطلب غير ذلك، وترتيب وسيلة نقل للعودة.', 'Most patients go home the next day and return to normal activity within a week.', 'يعود معظم المرضى إلى المنزل في اليوم التالي ويستأنفون نشاطهم المعتاد خلال أسبوع.', 60, 1),
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Dermatology'), 'mohs-surgery', '🔬', 'Mohs surgery for skin cancer', 'جراحة موس لسرطان الجلد', 'Skin cancer is removed layer by layer and checked under the microscope, protecting as much healthy skin as possible.', 'تُزال الخلايا السرطانية طبقة بعد طبقة وتُفحص تحت المجهر مع الحفاظ على أكبر قدر من الجلد السليم.', 'Local anesthesia', 'تخدير موضعي', 'Eat normally, avoid aspirin unless prescribed, and plan for a few hours at the hospital.', 'تناول الطعام بشكل طبيعي، وتجنب الأسبرين إلا إذا وُصف لك، وخصص بضع ساعات للبقاء في المستشفى.', 'Same-day discharge. Keep the wound clean and covered; stitches come out after 7 to 14 days.', 'الخروج في اليوم نفسه. حافظ على نظافة الجرح وتغطيته، وتُزال الغرز بعد 7 إلى 14 يوماً.', 120, 0),
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Dermatology'), 'lesion-removal', '🩹', 'Mole and skin lesion removal', 'استئصال الشامات والأورام الجلدية', 'Safe removal of moles, cysts and other skin growths, with the tissue sent for testing when needed.', 'إزالة آمنة للشامات والأكياس وأي نموات جلدية أخرى، مع إرسال العينة للفحص عند الحاجة.', 'Local anesthesia', 'تخدير موضعي', 'No special preparation. Do not apply creams to the area on the day of the procedure.', 'لا يلزم تحضير خاص، ويُرجى عدم وضع أي كريمات على المنطقة يوم الإجراء.', 'Back to daily life immediately. Small dressing for a few days.', 'العودة إلى الحياة اليومية مباشرة مع ضماد صغير لبضعة أيام.', 45, 0),
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Dermatology'), 'scar-revision', '✨', 'Scar revision', 'تجميل الندبات', 'Improves the look and feel of scars from injury, surgery or burns.', 'تحسّن مظهر الندبات الناتجة عن الإصابات أو العمليات أو الحروق وملمسها.', 'Local anesthesia', 'تخدير موضعي', 'Avoid sun exposure and smoking for two weeks before the procedure.', 'تجنب التعرض للشمس والتدخين لمدة أسبوعين قبل الإجراء.', 'Redness fades over several weeks. Use sunscreen on the area for six months.', 'يخفّ الاحمرار خلال عدة أسابيع، ويُنصح باستخدام واقي الشمس على المنطقة لمدة ستة أشهر.', 60, 0),
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Orthopedics'), 'knee-replacement', '🦵', 'Knee replacement', 'استبدال مفصل الركبة', 'A worn knee joint is replaced with an artificial one to relieve pain and restore movement.', 'يُستبدل مفصل الركبة المتآكل بمفصل صناعي لتخفيف الألم واستعادة الحركة.', 'Spinal or general anesthesia', 'تخدير نصفي أو عام', 'Fast for 8 hours, prepare your home for limited walking, and bring your X-rays and medication list.', 'الصيام 8 ساعات، وتهيئة المنزل لقلة الحركة، وإحضار صور الأشعة وقائمة الأدوية.', 'Walking with support the day after surgery. Physiotherapy for 6 to 12 weeks.', 'المشي بمساعدة في اليوم التالي للجراحة، ثم علاج طبيعي لمدة 6 إلى 12 أسبوعاً.', 120, 3),
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Orthopedics'), 'hip-replacement', '🦴', 'Hip replacement', 'استبدال مفصل الورك', 'A damaged hip joint is replaced with an artificial joint to reduce pain and improve walking.', 'يُستبدل مفصل الورك المتضرر بمفصل صناعي لتقليل الألم وتحسين المشي.', 'Spinal or general anesthesia', 'تخدير نصفي أو عام', 'Fast for 8 hours, stop smoking, and arrange help at home for the first weeks.', 'الصيام 8 ساعات، والإقلاع عن التدخين، وترتيب مساعدة في المنزل خلال الأسابيع الأولى.', 'Up to 4 days in hospital, walking aids for 4 to 6 weeks, full recovery in about 3 months.', 'حتى 4 أيام في المستشفى، ومعينات المشي لمدة 4 إلى 6 أسابيع، وتعافٍ كامل خلال نحو 3 أشهر.', 120, 4),
+  ((SELECT `id` FROM `specialties` WHERE `name` = 'Orthopedics'), 'acl-reconstruction', '🏃', 'ACL ligament reconstruction', 'إعادة بناء الرباط الصليبي الأمامي', 'A torn knee ligament is rebuilt with a tendon graft using keyhole surgery.', 'يُعاد بناء الرباط الممزق في الركبة بطعم من الوتر باستخدام المنظار الجراحي.', 'Spinal or general anesthesia', 'تخدير نصفي أو عام', 'Fast for 8 hours and bring your MRI report. Physiotherapy before surgery speeds recovery.', 'الصيام 8 ساعات وإحضار تقرير الرنين المغناطيسي، والعلاج الطبيعي قبل الجراحة يسرّع التعافي.', 'Crutches for 2 weeks, return to sport after 6 to 9 months of guided rehabilitation.', 'عكازات لمدة أسبوعين، والعودة إلى الرياضة بعد 6 إلى 9 أشهر من إعادة التأهيل الموجّه.', 90, 1);
+-- SURGERY_SEED_END
 
 -- Seeded doctors have placeholder passwords (not bcrypt hashes), so they cannot log in until an admin resets them.
 INSERT INTO `doctors` (`id`, `first_name`, `last_name`, `email`, `phone_number`, `clinic_address_id`, `password`, `date_of_birth`, `slug`, `degrees`, `bio`) VALUES

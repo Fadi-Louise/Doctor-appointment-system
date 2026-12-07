@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { useApi } from '../api.js';
 import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
+import { SurgeryFacts, localized } from './Surgery.jsx';
 
 const FEATURES = [
   { key: 'f1', icon: '⏱' },
@@ -16,10 +17,13 @@ export default function Home() {
   const specialties = useApi('/api/public/specialties');
   const photos = useApi('/api/public/hospital-photos');
   const doctors = useApi('/api/public/doctors');
+  const surgeries = useApi('/api/public/surgeries');
   const gallery = photos.data ?? [];
   const heroPhoto = gallery[0];
   const doctorList = doctors.data ?? [];
   const specialtyList = specialties.data ?? [];
+  const surgeryList = surgeries.data ?? [];
+  const surgeryPhoto = gallery[1] ?? gallery[0];
 
   return (
     <>
@@ -33,12 +37,12 @@ export default function Home() {
           <p className="lead">{t('home.lead')}</p>
           <div className="cta-row">
             <Link to="/doctors" className="btn btn-primary btn-lg">{t('home.viewDoctors')}</Link>
-            <Link to="/doctors" className="btn btn-secondary btn-lg">{t('home.bookNow')}</Link>
+            <Link to="/surgery" className="btn btn-secondary btn-lg">{t('home.surgeryCta')}</Link>
           </div>
           <ul className="hero-stats">
             <li><strong>{doctorList.length}</strong><span>{t('home.statDoctors')}</span></li>
             <li><strong>{specialtyList.length}</strong><span>{t('home.statSpecialties')}</span></li>
-            <li><strong>16</strong><span>{t('home.statSlots')}</span></li>
+            <li><strong>{surgeryList.length}</strong><span>{t('home.statSurgeries')}</span></li>
           </ul>
         </div>
       </section>
@@ -79,6 +83,35 @@ export default function Home() {
         </section>
       )}
 
+      {surgeryList.length > 0 && (
+        <section className="surgery-band">
+          <div className="container">
+            <div className="section-head">
+              <div>
+                <h2 className="section-title on-dark">{t('home.surgeryTitle')}</h2>
+                <p className="section-lead on-dark">{t('home.surgeryLead')}</p>
+              </div>
+              <Link to="/surgery" className="btn btn-primary">{t('home.surgeryAll')}</Link>
+            </div>
+            <div className={`surgery-showcase${surgeryPhoto ? ' has-photo' : ''}`}>
+              {surgeryPhoto && <img className="surgery-photo" src={surgeryPhoto.url} alt={surgeryPhoto.caption || t('home.photoAlt')} loading="lazy" />}
+              <div className="surgery-grid">
+                {surgeryList.slice(0, 6).map((surgery) => (
+                  <article key={surgery.slug} className="card surgery-card">
+                    <span className="surgery-icon" aria-hidden="true">{surgery.icon}</span>
+                    <h3>{localized(surgery, 'name', lang)}</h3>
+                    <p className="muted">{localized(surgery, 'summary', lang)}</p>
+                    <SurgeryFacts surgery={surgery} />
+                    <Link to={surgery.doctors.length > 0 ? `/surgery/${encodeURIComponent(surgery.slug)}` : '/surgery'} className="text-link">
+                      {t('surgery.details')} →
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
       <section className="steps-band">
         <div className="container">
           <h2 className="section-title on-dark">{t('home.stepsTitle')}</h2>

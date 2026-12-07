@@ -23,6 +23,8 @@ const BookingChecks = [
         }),
 
     body('reason').optional({ values: 'falsy' }).isLength({ max: 500 }).withMessage('Reason must be at most 500 characters'),
+
+    body('surgery_type_id').optional({ values: 'falsy' }).isInt({ min: 1 }).withMessage('Choose a valid surgery'),
 ];
 
 module.exports = { BookingChecks };

@@ -20,6 +20,7 @@ const { getAllDoctors,
 
 const { getDoctorBookingQr } = require('../services/qr.services');
 const { getAvailability, saveAvailability } = require('../services/availability.services');
+const { listPatients, getPatientFile, getReport } = require('../services/doctorInsights.services');
 const { requireRole, requireOwner, idFrom } = require('../utils/authMiddleware');
 const { imageUpload } = require('../utils/uploads');
 const { DoctorProfileValidator } = require('../validators/doctorValidators');
@@ -49,6 +50,10 @@ router.put('/account/:id/profile', requireOwner(['doctor', idFrom]), DoctorProfi
 // Doctor sets the days and times they are open for booking
 router.get('/account/:id/availability', requireOwner(['doctor', idFrom]), getAvailability);
 router.put('/account/:id/availability', requireOwner(['doctor', idFrom]), saveAvailability);
+// The doctor's own patients (data, history, records, WhatsApp log) and activity report
+router.get('/account/:id/patients', requireOwner(['doctor', idFrom]), listPatients);
+router.get('/account/:id/patients/:patientId', requireOwner(['doctor', idFrom]), getPatientFile);
+router.get('/account/:id/report', requireOwner(['doctor', idFrom]), getReport);
 router.post('/account/:id/photo', requireOwner(['doctor', idFrom]), imageUpload(DOCTOR_PHOTO_FOLDER, 'photo'), uploadDoctorPhoto);
 router.delete('/account/:id', requireRole(), deleteDoctor);
 router.post('/deleteDoctor/:id', requireRole(), deleteDoctor);

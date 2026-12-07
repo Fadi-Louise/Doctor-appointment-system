@@ -14,7 +14,8 @@ const {
     deleteAppointment
 } = require("../services/appointment.services");
 
-const { getWhatsAppLink, getNotificationLog } = require("../services/whatsapp.services");
+const { getWhatsAppLink, getNoticeDraft, sendCustomNotice, galleryPhotoUrl, getNotificationLog } = require("../services/whatsapp.services");
+const { imageUpload } = require("../utils/uploads");
 const { getAppointmentQr, verifyAppointment } = require("../services/qr.services");
 
 const { AppointmentValidator } = require("../validators/appointmentValidator");
@@ -29,6 +30,31 @@ router.get("/whatsapp/:id", requireAppointmentParticipant, async (req, res, next
     try {
         const link = await getWhatsAppLink(req.user, req.params.id, req.query.to, req.query.decision);
         res.redirect(link);
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ error: error.message });
+        next(error);
+    }
+});
+
+// The standard Arabic and English text for a decision, for the doctor to edit before sending
+router.get("/:id/whatsapp-draft", requireAppointmentParticipant, async (req, res, next) => {
+    try {
+        res.json(await getNoticeDraft(req.params.id, req.query.decision));
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ error: error.message });
+        next(error);
+    }
+});
+
+// Sends the doctor's own Arabic and English message, with an optional uploaded or hospital photo
+router.post("/:id/whatsapp", requireAppointmentParticipant, imageUpload('notice-images', 'image'), async (req, res, next) => {
+    try {
+        const baseUrl = (process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+        const imageUrl = req.file
+            ? `${baseUrl}/api/public/notice-images/${req.file.filename}`
+            : await galleryPhotoUrl(req.body.gallery_photo_id, baseUrl);
+        const result = await sendCustomNotice(req.user, req.params.id, { ...req.body, imageUrl });
+        res.json(result);
     } catch (error) {
         if (error.status) return res.status(error.status).json({ error: error.message });
         next(error);

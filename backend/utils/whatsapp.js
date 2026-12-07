@@ -1,12 +1,28 @@
 // Builds manual wa.me links. No WhatsApp API is called; the user sends the message from their own WhatsApp.
+// Every message is written in Arabic and English so the patient can read whichever they prefer.
 
 const STATUS_TEXT = {
-    pending: (date) => `Appointment request for ${date}.`,
-    scheduled: (date) => `Your appointment on ${date} is confirmed.`,
-    canceled: (date) => `Your appointment on ${date} was canceled.`,
+    pending: {
+        en: (date) => `Appointment request for ${date}.`,
+        ar: (date) => `تم استلام طلب موعدك بتاريخ ${date}.`,
+    },
+    scheduled: {
+        en: (date) => `Your appointment on ${date} is confirmed.`,
+        ar: (date) => `تم تأكيد موعدك بتاريخ ${date}.`,
+    },
+    canceled: {
+        en: (date) => `Your appointment on ${date} was canceled.`,
+        ar: (date) => `تم إلغاء موعدك بتاريخ ${date}.`,
+    },
     // A declined booking request is stored as canceled; this key gives the patient the accurate wording
-    declined: (date) => `Your appointment request for ${date} could not be accepted.`,
-    completed: (date) => `Your appointment on ${date} is marked as completed.`,
+    declined: {
+        en: (date) => `Your appointment request for ${date} could not be accepted. Please choose another time on our website.`,
+        ar: (date) => `نعتذر، لم نتمكن من قبول طلب موعدك بتاريخ ${date}. يرجى اختيار وقت آخر عبر موقعنا.`,
+    },
+    completed: {
+        en: (date) => `Your appointment on ${date} is marked as completed.`,
+        ar: (date) => `تم تسجيل موعدك بتاريخ ${date} كمكتمل.`,
+    },
 };
 
 // Returns digits only in international form, or null when the number cannot be used
@@ -24,12 +40,22 @@ const normalizePhone = (raw, countryCode = process.env.DEFAULT_COUNTRY_CODE) => 
     return digits.length >= 8 && digits.length <= 15 ? digits : null;
 };
 
-const buildMessage = (status, appointmentDatetime) => {
-    const date = new Date(appointmentDatetime).toLocaleString('en-GB');
-    const build = STATUS_TEXT[status] ?? STATUS_TEXT.pending;
-    return build(date);
+// The standard message for a status in both languages: { en, ar }
+const buildMessageParts = (status, appointmentDatetime) => {
+    const when = new Date(appointmentDatetime);
+    const texts = STATUS_TEXT[status] ?? STATUS_TEXT.pending;
+    return {
+        en: texts.en(when.toLocaleString('en-GB')),
+        ar: texts.ar(when.toLocaleString('ar-EG')),
+    };
 };
+
+// Arabic first, then English, then an optional picture link (WhatsApp shows a preview for public image links)
+const joinMessage = ({ ar, en, imageUrl }) =>
+    [ar?.trim(), en?.trim(), imageUrl ? imageUrl : null].filter(Boolean).join('\n\n');
+
+const buildMessage = (status, appointmentDatetime) => joinMessage(buildMessageParts(status, appointmentDatetime));
 
 const buildWaLink = (phone, text) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 
-module.exports = { normalizePhone, buildMessage, buildWaLink };
+module.exports = { normalizePhone, buildMessage, buildMessageParts, joinMessage, buildWaLink };

@@ -1,6 +1,8 @@
 const { validationResult } = require('express-validator');
 const Doctor = require('../models/doctor');
 const Patient = require('../models/patient');
+const SurgeryType = require('../models/surgeryType');
+const DoctorSpecialty = require('../models/doctor_specialties');
 const { reserveSlot, httpError } = require('./appointment.services');
 const { audit } = require('../utils/audit');
 
@@ -33,7 +35,16 @@ const pickValues = (body) => ({
     date_of_birth: body.date_of_birth,
     appointment_datetime: body.appointment_datetime,
     reason: body.reason?.trim() || null,
+    surgery_type_id: body.surgery_type_id ? Number(body.surgery_type_id) : null,
 });
+
+// A surgery must exist and be performed by a doctor of its specialty
+const checkSurgery = async (doctorId, surgeryTypeId, t) => {
+    const surgery = await SurgeryType.findByPk(surgeryTypeId, { transaction: t });
+    if (!surgery) throw httpError(400, 'Choose a valid surgery');
+    const link = await DoctorSpecialty.findOne({ where: { doctor_id: doctorId, specialty_id: surgery.specialty_id }, transaction: t });
+    if (!link) throw httpError(400, 'This doctor does not perform the selected surgery');
+};
 
 const getBookingForm = async (req, res) => {
     try {
@@ -59,12 +70,14 @@ const submitBooking = async (req, res) => {
         const values = pickValues(req.body);
         const appointment = await Doctor.sequelize.transaction(async (t) => {
             const patient = await findOrCreateGuest(values, t);
+            if (values.surgery_type_id) await checkSurgery(doctor.id, values.surgery_type_id, t);
             return reserveSlot(t, {
                 doctor_id: doctor.id,
                 patient_id: patient.id,
                 appointment_datetime: values.appointment_datetime,
                 reason: values.reason,
                 requireOpenSlot: true,
+                surgery_type_id: values.surgery_type_id,
             });
         });
 
@@ -75,6 +88,7 @@ const submitBooking = async (req, res) => {
                 id: appointment.id,
                 appointment_datetime: appointment.appointment_datetime,
                 status: appointment.status,
+                type: appointment.type,
             },
         });
     } catch (error) {

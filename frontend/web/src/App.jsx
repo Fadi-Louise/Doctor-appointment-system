@@ -9,6 +9,8 @@ import Dashboard from './pages/Dashboard.jsx';
 import AppointmentDetail from './pages/AppointmentDetail.jsx';
 import Admin from './pages/Admin.jsx';
 import Verify from './pages/Verify.jsx';
+import Surgery from './pages/Surgery.jsx';
+import SurgeryBooking from './pages/SurgeryBooking.jsx';
 
 // Reads the signed-in role from the session cookie; null when nobody is signed in
 function useSessionRole(pathname) {
@@ -75,6 +77,7 @@ export default function App() {
           <nav className="nav-links" aria-label={t('nav.toggle')}>
             <NavLink to="/">{t('nav.home')}</NavLink>
             <NavLink to="/doctors">{t('nav.doctors')}</NavLink>
+            <NavLink to="/surgery">{t('nav.surgery')}</NavLink>
             {role === 'doctor' && <NavLink to="/dashboard">{t('nav.dashboard')}</NavLink>}
             {role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
             {role ? (
@@ -92,6 +95,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/doctors" element={<Doctors />} />
           <Route path="/book/:slug" element={<Booking />} />
+          <Route path="/surgery" element={<Surgery />} />
+          <Route path="/surgery/:slug" element={<SurgeryBooking />} />
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/appointments/:id" element={<AppointmentDetail />} />

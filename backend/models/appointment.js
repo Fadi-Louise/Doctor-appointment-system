@@ -2,6 +2,7 @@ const { DataTypes } = require('sequelize');
 const db = require("../db/configSqlz");
 const Doctor = require("./doctor");
 const Patient = require("./patient");
+const SurgeryType = require("./surgeryType");
 
 
 const Appointment = db.define("Appointment", {
@@ -37,6 +38,18 @@ const Appointment = db.define("Appointment", {
         type:DataTypes.TEXT,
         allowNull:true,
     },
+
+    type:{
+        type:DataTypes.ENUM,
+        values:['consultation','surgery'],
+        allowNull:false,
+        defaultValue:'consultation',
+    },
+
+    surgery_type_id:{
+        type:DataTypes.INTEGER,
+        allowNull:true,
+    },
 } , {
     tableName: 'appointments',
     timestamps: false,
@@ -45,5 +58,6 @@ const Appointment = db.define("Appointment", {
 // Establishing the foreign keys
 Appointment.belongsTo(Doctor,{foreignKey: "doctor_id"});
 Appointment.belongsTo(Patient,{foreignKey: "patient_id"});
+Appointment.belongsTo(SurgeryType,{foreignKey: "surgery_type_id"});
 
 module.exports = Appointment;

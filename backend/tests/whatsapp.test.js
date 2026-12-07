@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizePhone, buildWaLink, buildMessage } = require('../utils/whatsapp');
+const { normalizePhone, buildWaLink, buildMessage, buildMessageParts, joinMessage } = require('../utils/whatsapp');
 
 test('adds the default country code to an 8-digit local number', () => {
   assert.equal(normalizePhone('12345678', '961'), '96112345678');
@@ -26,6 +26,20 @@ test('rejects numbers that are too short or too long', () => {
 test('uses declined wording for a declined request instead of canceled wording', () => {
   assert.match(buildMessage('declined', '2026-12-08T13:00:00Z'), /could not be accepted/);
   assert.match(buildMessage('canceled', '2026-12-08T13:00:00Z'), /was canceled/);
+});
+
+test('messages contain both Arabic and English', () => {
+  const parts = buildMessageParts('scheduled', '2026-12-08T13:00:00Z');
+  assert.match(parts.ar, /تم تأكيد موعدك/);
+  assert.match(parts.en, /is confirmed/);
+  const text = buildMessage('scheduled', '2026-12-08T13:00:00Z');
+  assert.ok(text.indexOf('تم تأكيد') < text.indexOf('is confirmed'));
+});
+
+test('a custom message keeps both languages and appends the image link', () => {
+  const text = joinMessage({ ar: ' مرحبا ', en: 'Hello', imageUrl: 'https://x.test/a.png' });
+  assert.equal(text, 'مرحبا\n\nHello\n\nhttps://x.test/a.png');
+  assert.equal(joinMessage({ ar: '', en: 'Only English' }), 'Only English');
 });
 
 test('builds a wa.me link with an encoded message', () => {

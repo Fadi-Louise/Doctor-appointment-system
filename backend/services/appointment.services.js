@@ -147,7 +147,7 @@ const getAppointmentByDate = async (req, res) => {
 
 // Books a slot inside an open transaction. Locks the doctor row so bookings for that doctor are serialized.
 // With requireOpenSlot (public booking) the time must be a future slot the doctor has opened.
-const reserveSlot = async (t, { doctor_id, patient_id, appointment_datetime, status = 'pending', reason, requireOpenSlot = false }) => {
+const reserveSlot = async (t, { doctor_id, patient_id, appointment_datetime, status = 'pending', reason, requireOpenSlot = false, surgery_type_id = null }) => {
     const doctor = await Doctor.findByPk(doctor_id, { transaction: t, lock: true });
     if (!doctor) throw httpError(404, 'Doctor not found. Can not create appointment.');
 
@@ -173,6 +173,8 @@ const reserveSlot = async (t, { doctor_id, patient_id, appointment_datetime, sta
         appointment_datetime: when,
         status,
         reason,
+        type: surgery_type_id ? 'surgery' : 'consultation',
+        surgery_type_id,
     }, { transaction: t });
 };
 

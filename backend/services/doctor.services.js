@@ -4,6 +4,7 @@ const Specialty = require("../models/specialty");
 const DoctorSpecialty = require("../models/doctor_specialties");
 const Appointment = require("../models/appointment");
 const Patient = require("../models/patient");
+const SurgeryType = require("../models/surgeryType");
 const { finishSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
@@ -279,7 +280,7 @@ const getDoctorDashboard = async (req, res) => {
 
     const appointments = await Appointment.findAll({
       where: { doctor_id: doctor.id },
-      include: [Patient],
+      include: [Patient, SurgeryType],
       order: [['appointment_datetime', 'ASC']],
     });
 
@@ -306,13 +307,22 @@ const getDoctorDashboard = async (req, res) => {
       appointment_datetime: a.appointment_datetime,
       status: a.status,
       reason: a.reason,
-      patient: a.Patient ? { id: a.Patient.id, first_name: a.Patient.first_name, last_name: a.Patient.last_name } : null,
+      type: a.type,
+      surgery: a.SurgeryType ? {
+        id: a.SurgeryType.id,
+        name_en: a.SurgeryType.name_en,
+        name_ar: a.SurgeryType.name_ar,
+        duration_minutes: a.SurgeryType.duration_minutes,
+        hospital_stay_days: a.SurgeryType.hospital_stay_days,
+      } : null,
+      patient: a.Patient ? { id: a.Patient.id, first_name: a.Patient.first_name, last_name: a.Patient.last_name, phone_number: a.Patient.phone_number } : null,
     });
     res.json({
       doctor: { id: doctor.id, first_name: doctor.first_name, last_name: doctor.last_name, slug: doctor.slug },
       stats,
       todayAppointments: todayAppointments.map(toRow),
       upcoming: upcoming.map(toRow),
+      surgeries: appointments.filter(a => a.type === 'surgery').reverse().map(toRow),
     });
   } catch (error) {
     console.error(error);

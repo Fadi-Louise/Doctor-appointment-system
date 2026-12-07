@@ -49,7 +49,8 @@ To use this API:
 
 4. If your database was created before the hospital update, run the one-time migration once from `backend/`: `node db/migrate-hospital.js`. It drops the old `reviews` table, adds the doctor profile and photo columns, creates the hospital gallery and log tables, merges duplicate specialties, and adds the missing unique keys. It stops without changing anything if two doctors share an email, so fix those first. It is safe to run again.
 5. If your database was created before doctors could set their own hours, run `node db/migrate-availability.js` once from `backend/`. It creates the `doctor_availability` table and gives doctors who have no hours Monday to Friday, 09:00 to 17:00 (30-minute visits) as a starting point. It is safe to run again.
-6. Start the server from `backend/` with `npm start`.
+6. If your database was created before surgery booking, run `node db/migrate-surgery.js` once from `backend/`. It creates the `surgery_types` table, adds `type` and `surgery_type_id` to `appointments`, and loads the catalog of 9 surgeries (English and Arabic). It is safe to run again.
+7. Start the server from `backend/` with `npm start`.
 
 ## Authentication and Access Control
 
@@ -185,7 +186,10 @@ Access levels: "admin" means an admin session or token. "owner" means the patien
 - Doctor accounts are created only by the creator in the dashboard: `POST /api/admin/doctors` (admin, DoctorValidator; requires `clinic_address_id`, optional `specialty`). There is no public doctor signup.
 - Login: `POST /api/doctors/login` (redirects to the doctor dashboard on success)
 - Booking QR: `GET /api/doctors/booking-qr/:id` (owner doctor or admin). Returns a PNG of the `/book/:slug` link to print or share. Add `?format=svg` for SVG.
-- Doctor Dashboard: `GET /api/doctors/dashboard/:id` (owner doctor or admin). Shows today's counts (pending, scheduled, completed, excluding canceled), today's appointments, and the next 20 upcoming pending or scheduled appointments, with Update and Send WhatsApp links.
+- Doctor Dashboard: `GET /api/doctors/dashboard/:id` (owner doctor or admin). Shows today's counts (pending, scheduled, completed, excluding canceled), today's appointments, the next 20 upcoming pending or scheduled appointments, and all surgery bookings.
+- My patients: `GET /api/doctors/account/:id/patients` (owner doctor or admin). Lists every patient the doctor has an appointment with, with age, visit and surgery counts, and last and next visit.
+- Patient file: `GET /api/doctors/account/:id/patients/:patientId` (owner doctor or admin). Patient data, appointment history with surgery and records, and the WhatsApp message log. Returns 404 if the doctor has no appointment with that patient.
+- Report: `GET /api/doctors/account/:id/report?period=day|week|month&date=YYYY-MM-DD` (owner doctor or admin). Totals by status and type, unique and new patients, busiest day, appointments per day, surgeries by type, and the appointment rows. Weeks run Monday to Sunday. The dashboard can print it (save as PDF) or download it as CSV.
 - Update Doctor: `PUT /api/doctors/account/:id` (owner, DoctorValidator; password must be re-sent)
 - Delete Doctor: `DELETE /api/doctors/account/:id` (admin); returns 409 if the doctor has appointments
 
@@ -236,8 +240,14 @@ Access levels: "admin" means an admin session or token. "owner" means the patien
 - Check-in QR: `GET /api/appointments/qr/:id` (doctor or patient participant). Returns a PNG of a link to the verify page. Add `?format=svg` for SVG.
 - Verify appointment: `GET /api/appointments/verify/:token` (owner doctor or admin). Shows the appointment details for a signed token. Other doctors and patients get 403; a tampered, wrong-purpose, or expired token gets 400.
 
+- WhatsApp draft: `GET /api/appointments/:id/whatsapp-draft?decision=accept|decline` (doctor or admin). Returns the default message as `{en, ar}`.
+- Custom WhatsApp: `POST /api/appointments/:id/whatsapp` (doctor or admin, multipart). Fields `message_en`, `message_ar`, and optionally an `image` file or a `gallery_photo_id`. Returns a `wa.me` link whose text has the Arabic message, the English message, and the image link. The link is logged.
+- Surgeries: `GET /api/public/surgeries` (public) lists the catalog with the surgeons of each specialty. A surgery booking is a normal public booking with `surgery_type_id`; the doctor must have the matching specialty.
+- Availability: `GET /api/public/doctors/:slug/availability?date=` returns `slots`, `booked`, `passed` (times that already passed today) and `next_date` (the next day with a free slot).
+
 WhatsApp notes:
 - Uses the existing `phone_number` of the doctor or patient. No API is called.
+- `wa.me` links cannot attach files, so an image is sent as a link in the message. The patient can only open it if the site is reachable from the internet. Set `PUBLIC_BASE_URL` (for example `https://hospital.example.com`) so the link does not point to `localhost`.
 - Set `DEFAULT_COUNTRY_CODE` in `.env` so 8-digit local numbers become international. Numbers that cannot be normalized return 422.
 
 Appointment rules:

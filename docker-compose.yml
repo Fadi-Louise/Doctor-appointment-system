@@ -46,6 +46,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       DEFAULT_COUNTRY_CODE: ${DEFAULT_COUNTRY_CODE:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       # Clinic timezone: booking times are entered and shown in local time
       TZ: ${HOSPITAL_TZ:-Asia/Damascus}
     volumes:
