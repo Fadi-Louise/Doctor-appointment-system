@@ -6,6 +6,7 @@ import Booking from './pages/Booking.jsx';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import AppointmentDetail from './pages/AppointmentDetail.jsx';
+import Admin from './pages/Admin.jsx';
 
 export default function App() {
   const { t, lang, toggleLang } = useLanguage();
@@ -34,6 +35,8 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/appointments/:id" element={<AppointmentDetail />} />
+          {/* Creator dashboard: intentionally not linked from the navigation */}
+          <Route path="/admin" element={<Admin />} />
         </Routes>
       </main>
 

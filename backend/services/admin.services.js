@@ -6,6 +6,7 @@ const Appointment = require('../models/appointment');
 const Specialty = require('../models/specialty');
 const DoctorSpecialty = require('../models/doctor_specialties');
 const { audit } = require('../utils/audit');
+const { createDoctorRecord } = require('./doctor.services');
 
 // Same password rule as DoctorValidator
 const passwordRules = [
@@ -18,22 +19,46 @@ const passwordRules = [
 
 const redirectWith = (res, key, message) => res.redirect(`/admin?${key}=${encodeURIComponent(message)}`);
 
-// Creator dashboard: every doctor, patient, appointment, specialty and address
+// Every doctor, patient, appointment, specialty and address; password hashes are never returned
+const loadOverview = async () => {
+  const [doctors, patients, appointments, specialties, addresses] = await Promise.all([
+    Doctor.findAll({ attributes: { exclude: ['password'] }, include: [Address], order: [['last_name', 'ASC']] }),
+    Patient.findAll({ attributes: { exclude: ['password'] } }),
+    Appointment.findAll({ order: [['appointment_datetime', 'DESC']], limit: 100 }),
+    Specialty.findAll({ order: [['name', 'ASC']] }),
+    Address.findAll(),
+  ]);
+  return { doctors, patients, appointments, specialties, addresses };
+};
+
+// Shared by the HTML and JSON handlers; returns false when the doctor does not exist
+const setDoctorPassword = async (id, password) => {
+  const doctor = await Doctor.findByPk(id);
+  if (!doctor) return false;
+
+  doctor.password = password;
+  await doctor.save(); // beforeUpdate hook hashes the password
+  return true;
+};
+
+// Removes a doctor and their specialty links; returns false when the doctor does not exist.
+// Throws a foreign key error when appointments still reference the doctor.
+const removeDoctorRecord = async (id) => {
+  const doctor = await Doctor.findByPk(id);
+  if (!doctor) return false;
+
+  await Doctor.sequelize.transaction(async (t) => {
+    await DoctorSpecialty.destroy({ where: { doctor_id: doctor.id }, transaction: t });
+    await doctor.destroy({ transaction: t });
+  });
+  return true;
+};
+
+// HTML creator dashboard
 const getAdminDashboard = async (req, res) => {
   try {
-    const [doctors, patients, appointments, specialties, addresses] = await Promise.all([
-      Doctor.findAll({ include: [Address], order: [['last_name', 'ASC']] }),
-      Patient.findAll(),
-      Appointment.findAll({ order: [['appointment_datetime', 'DESC']], limit: 100 }),
-      Specialty.findAll({ order: [['name', 'ASC']] }),
-      Address.findAll(),
-    ]);
     res.render('adminDashboard', {
-      doctors,
-      patients,
-      appointments,
-      specialties,
-      addresses,
+      ...(await loadOverview()),
       notice: req.query.notice || null,
       error: req.query.error || null,
     });
@@ -50,12 +75,10 @@ const resetDoctorPassword = async (req, res) => {
     return redirectWith(res, 'error', errors.array()[0].msg);
   }
   try {
-    const doctor = await Doctor.findByPk(req.params.id);
-    if (!doctor) return redirectWith(res, 'error', 'Doctor not found');
-
-    doctor.password = req.body.password;
-    await doctor.save(); // beforeUpdate hook hashes the password
-    await audit(req, 'doctor.password_reset', { actor: req.user, target: { type: 'doctor', id: doctor.id } });
+    if (!(await setDoctorPassword(req.params.id, req.body.password))) {
+      return redirectWith(res, 'error', 'Doctor not found');
+    }
+    await audit(req, 'doctor.password_reset', { actor: req.user, target: { type: 'doctor', id: req.params.id } });
     redirectWith(res, 'notice', 'Doctor password updated');
   } catch (error) {
     console.error(error);
@@ -63,16 +86,9 @@ const resetDoctorPassword = async (req, res) => {
   }
 };
 
-// Removes a doctor and their specialty links, unless appointments still reference them
 const removeDoctor = async (req, res) => {
   try {
-    const doctor = await Doctor.findByPk(req.params.id);
-    if (!doctor) return redirectWith(res, 'error', 'Doctor not found');
-
-    await Doctor.sequelize.transaction(async (t) => {
-      await DoctorSpecialty.destroy({ where: { doctor_id: doctor.id }, transaction: t });
-      await doctor.destroy({ transaction: t });
-    });
+    if (!(await removeDoctorRecord(req.params.id))) return redirectWith(res, 'error', 'Doctor not found');
     await audit(req, 'doctor.delete', { actor: req.user, target: { type: 'doctor', id: req.params.id } });
     redirectWith(res, 'notice', 'Doctor removed');
   } catch (error) {
@@ -84,9 +100,68 @@ const removeDoctor = async (req, res) => {
   }
 };
 
+// JSON API for the React creator dashboard
+const getAdminOverview = async (req, res) => {
+  try {
+    res.json(await loadOverview());
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+const createDoctorJson = async (req, res) => {
+  try {
+    if (await Doctor.findOne({ where: { email: req.body.email } })) {
+      return res.status(409).json({ error: 'A doctor with this email already exists' });
+    }
+    const doctor = await createDoctorRecord(req.body);
+    if (!doctor) return res.status(400).json({ error: 'Address not found' });
+    await audit(req, 'doctor.create', { actor: req.user, target: { type: 'doctor', id: doctor.id } });
+    res.status(201).json({ id: doctor.id });
+  } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({ error: 'A doctor with this email already exists' });
+    }
+    console.error(error);
+    res.status(500).json({ error: 'Could not create the doctor' });
+  }
+};
+
+const resetDoctorPasswordJson = async (req, res) => {
+  try {
+    if (!(await setDoctorPassword(req.params.id, req.body.password))) {
+      return res.status(404).json({ error: 'Doctor not found' });
+    }
+    await audit(req, 'doctor.password_reset', { actor: req.user, target: { type: 'doctor', id: req.params.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Could not update the password' });
+  }
+};
+
+const removeDoctorJson = async (req, res) => {
+  try {
+    if (!(await removeDoctorRecord(req.params.id))) return res.status(404).json({ error: 'Doctor not found' });
+    await audit(req, 'doctor.delete', { actor: req.user, target: { type: 'doctor', id: req.params.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    if (error.name === 'SequelizeForeignKeyConstraintError') {
+      return res.status(409).json({ error: 'Doctor has appointments and cannot be removed' });
+    }
+    console.error(error);
+    res.status(500).json({ error: 'Could not remove the doctor' });
+  }
+};
+
 module.exports = {
   passwordRules,
   getAdminDashboard,
   resetDoctorPassword,
   removeDoctor,
+  getAdminOverview,
+  createDoctorJson,
+  resetDoctorPasswordJson,
+  removeDoctorJson,
 };

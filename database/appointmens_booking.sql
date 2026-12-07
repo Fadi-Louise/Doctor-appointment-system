@@ -78,7 +78,7 @@ INSERT INTO `doctors` (`id`, `first_name`, `last_name`, `email`, `phone_number`,
 
 -- Dumping structure for table doctor_appointments.doctor_specialties
 CREATE TABLE IF NOT EXISTS `doctor_specialties` (
-  `id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `doctor_id` int(11) DEFAULT NULL,
   `specialty_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS `doctor_specialties` (
   KEY `specialty_id` (`specialty_id`),
   CONSTRAINT `FK__doctors` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `FK__specialties` FOREIGN KEY (`specialty_id`) REFERENCES `specialties` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb3;
 
 -- Dumping data for table doctor_appointments.doctor_specialties: ~0 rows (approximately)
 /*!40000 ALTER TABLE `doctor_specialties` DISABLE KEYS */;

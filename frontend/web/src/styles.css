@@ -354,3 +354,17 @@ button.btn:disabled { opacity: 0.6; cursor: wait; }
 .appt-details { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; margin: 0 0 1.5rem; }
 .appt-details dt { font-weight: 600; color: var(--muted); }
 .appt-details dd { margin: 0; }
+
+/* Creator dashboard */
+.alert-success { background: #e6f4ea; color: #1e5631; border-color: #9fd3ad; }
+.btn-sm { padding: 0.35rem 0.7rem; font-size: 0.9rem; }
+.btn-danger { background: #b83232; color: #fff; border-color: #b83232; }
+.admin-grid { display: grid; gap: 1.25rem; margin: 1.5rem 0; }
+@media (min-width: 900px) {
+  .admin-grid { grid-template-columns: 2fr 1fr; align-items: start; }
+}
+.admin-grid .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--navy); }
+.admin-actions { white-space: nowrap; }
+.admin-inline { display: inline-flex; gap: 0.4rem; align-items: center; margin-inline-end: 0.4rem; }
+.admin-inline input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid #d7dbe3; border-radius: 8px; width: 10rem; }
+.booking-form select { font: inherit; padding: 0.7rem 0.85rem; border: 1px solid #d7dbe3; border-radius: 10px; background: var(--ivory); color: var(--ink); width: 100%; }

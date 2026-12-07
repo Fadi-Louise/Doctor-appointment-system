@@ -22,7 +22,7 @@ export default function Login() {
     setStatus({ submitting: true, error: false });
     const response = await postJson(ENDPOINTS[role], form);
     if (response.ok && response.data.redirect) {
-      navigate('/dashboard');
+      navigate(response.data.role === 'admin' ? '/admin' : '/dashboard');
       return;
     }
     setStatus({ submitting: false, error: true });

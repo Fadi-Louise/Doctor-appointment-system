@@ -21,6 +21,7 @@ const DoctorSpecialties = db.define("DoctorSpecialties", {
         allowNull: false,
     },
 }, {
+    tableName: 'doctor_specialties',
     timestamps: false,
 });
 

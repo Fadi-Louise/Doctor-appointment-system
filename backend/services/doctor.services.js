@@ -7,33 +7,37 @@ const Patient = require("../models/patient");
 const { finishSession, verifyAdminCredentials, wantsJson } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
-    // Create a doctor
-  const createDoctor = async (req, res) => {
-  const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id, specialty } = req.body;
+// Creates a doctor and optional specialty; returns null when the clinic address does not exist
+const createDoctorRecord = async (body) => {
+  const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id, specialty } = body;
 
+  const existingAddress = await Address.findByPk(clinic_address_id);
+  if (!existingAddress) return null;
+
+  const createdDoctor = await Doctor.create({
+    first_name,
+    last_name,
+    email,
+    phone_number,
+    date_of_birth,
+    password,
+    clinic_address_id,
+  });
+
+  if (specialty) {
+    const [selectedSpecialty] = await Specialty.findOrCreate({ where: { name: specialty.trim() } });
+    await DoctorSpecialty.create({ doctor_id: createdDoctor.id, specialty_id: selectedSpecialty.id });
+  }
+
+  return createdDoctor;
+};
+
+// Create a doctor
+const createDoctor = async (req, res) => {
   try {
-
-    // check if the address exists
-    const existingAddress = await Address.findByPk(clinic_address_id);
-
-    if (!existingAddress) {
+    const createdDoctor = await createDoctorRecord(req.body);
+    if (!createdDoctor) {
       return res.status(400).json({ error: 'Address not found' });
-    }
-
-    // then create the doctor
-    const createdDoctor = await Doctor.create({
-      first_name,
-      last_name,
-      email,
-      phone_number,
-      date_of_birth,
-      password,
-      clinic_address_id,
-    });
-
-    if (specialty) {
-      const [selectedSpecialty] = await Specialty.findOrCreate({ where: { name: specialty.trim() } });
-      await DoctorSpecialty.create({ doctor_id: createdDoctor.id, specialty_id: selectedSpecialty.id });
     }
 
     res.redirect('/admin?notice=' + encodeURIComponent('Doctor account created'));
@@ -281,6 +285,7 @@ module.exports = {
   getDoctorByPhoneNumber,
   getDoctorByEmail,
   createDoctor,
+  createDoctorRecord,
   updateDoctor,
   deleteDoctor,
   loginDoctor,
