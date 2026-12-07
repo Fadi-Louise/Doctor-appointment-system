@@ -4,7 +4,7 @@ const Doctor = require("../models/doctor");
 const Appointment = require("../models/appointment");
 const { startSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
-
+const { audit } = require('../utils/audit');
 const createPatient = async (req, res) => {
   const { first_name, last_name, email, phone_number, date_of_birth, password, address_id } = req.body;
 
@@ -194,6 +194,7 @@ const deletePatient = async (req, res) => {
     }
 
     const deletedPatient = await patient.destroy();
+    await audit(req, 'patient.delete', { actor: req.user, target: { type: 'patient', id: patient.id } });
     
     // // Send a JSON response indicating success
     // res.status(200).json({
@@ -258,26 +259,20 @@ const loginPatient = async (req, res) => {
     // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
     if (await verifyAdminCredentials(email, password)) {
       startSession(res, { role: 'admin', email });
+      await audit(req, 'admin.login', { actor: { role: 'admin' } });
       return res.redirect('/api/patients/');
     }
 
     const patient = await Patient.findOne({ where: { email } });
 
-    if (!patient) {
-      return res.status(404).json({ error: 'Patient not found' });
-    }
-
-    if (!patient.password) {
-      return res.status(401).json({ error: 'Incorrect password' });
-    }
-
-    const passwordValid = await bcrypt.compare(password, patient.password);
-
-    if (!passwordValid) {
-      return res.status(401).json({ error: 'Incorrect password' });
+    // Same message for unknown email, missing password and wrong password
+    if (!patient || !patient.password || !(await bcrypt.compare(password, patient.password))) {
+      await audit(req, 'patient.login', { outcome: 'failure' });
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     startSession(res, { id: patient.id, role: 'patient' });
+    await audit(req, 'patient.login', { actor: { role: 'patient', id: patient.id } });
     res.redirect(`/api/patients/dashboard/${patient.id}`);
   }
   catch (error) {

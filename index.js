@@ -1,15 +1,43 @@
 const express = require("express");
+const helmet = require("helmet");
 require("dotenv").config();
+const { originCheck, loginLimiter, submitLimiter } = require("./utils/security");
 
 // Setting up my port
 const port = process.env.PORT || 3001;
 
 const app = express();
 
+// Set TRUST_PROXY when running behind nginx or a load balancer so that
+// client IPs, rate limits and generated links use the forwarded values
+const trustProxy = process.env.TRUST_PROXY;
+if (trustProxy) {
+    app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+}
+
+// Security headers. Scripts and styles are limited to this app and the CDNs the views use.
+app.use(helmet({
+    contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+            "script-src": ["'self'", "https://cdn.jsdelivr.net", "https://code.jquery.com", "https://stackpath.bootstrapcdn.com"],
+            "style-src": ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://fonts.googleapis.com", "https://stackpath.bootstrapcdn.com"],
+            "font-src": ["'self'", "https://fonts.gstatic.com", "data:"],
+            "img-src": ["'self'", "data:", "blob:"],
+            "upgrade-insecure-requests": null,
+        },
+    },
+}));
+
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(originCheck);
 app.use(express.static('public'));
+
+// Rate limits on login, signup and guest booking submissions
+app.post(['/api/patients/login', '/api/doctors/login'], loginLimiter);
+app.post(['/api/patients/signup', '/api/doctors/signup', '/book/:slug'], submitLimiter);
 
 // Setting view engine
 app.set('view engine', 'ejs');

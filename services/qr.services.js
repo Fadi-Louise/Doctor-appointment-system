@@ -1,6 +1,7 @@
 const Doctor = require('../models/doctor');
 const Patient = require('../models/patient');
 const Appointment = require('../models/appointment');
+const { audit } = require('../utils/audit');
 const { qrPng, qrSvg, signVerificationToken, readVerificationToken } = require('../utils/qr');
 
 const originOf = (req) => `${req.protocol}://${req.get('host')}`;
@@ -64,6 +65,10 @@ const verifyAppointment = async (req, res, next) => {
             Doctor.findByPk(appointment.doctor_id),
             Patient.findByPk(appointment.patient_id),
         ]);
+        await audit(req, 'appointment.verify', {
+            actor: req.user,
+            target: { type: 'appointment', id: appointment.id },
+        });
         res.render('verifyAppointment', { appointment, doctor, patient, error: null });
     } catch (error) {
         next(error);

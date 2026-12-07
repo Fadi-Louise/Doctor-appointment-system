@@ -6,7 +6,7 @@ const Appointment = require("../models/appointment");
 const Patient = require("../models/patient");
 const { startSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
-
+const { audit } = require('../utils/audit');
     // Create a doctor
   const createDoctor = async (req, res) => {
   const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id } = req.body;
@@ -202,22 +202,20 @@ const loginDoctor = async (req, res) => {
     // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
     if (await verifyAdminCredentials(email, password)) {
       startSession(res, { role: 'admin', email });
+      await audit(req, 'admin.login', { actor: { role: 'admin' } });
       return res.redirect('/api/patients/');
     }
 
     const doctor = await Doctor.findOne({ where: { email } });
 
-    if (!doctor) {
-      return res.status(404).json({ error: 'Doctor not found' });
-    }
-
-    const passwordValid = await bcrypt.compare(password, doctor.password);
-
-    if (!passwordValid) {
-      return res.status(401).json({ error: 'Incorrect password' });
+    // Same message for unknown email and wrong password
+    if (!doctor || !(await bcrypt.compare(password, doctor.password))) {
+      await audit(req, 'doctor.login', { outcome: 'failure' });
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     startSession(res, { id: doctor.id, role: 'doctor' });
+    await audit(req, 'doctor.login', { actor: { role: 'doctor', id: doctor.id } });
     res.redirect(`/api/doctors/dashboard/${doctor.id}`);
     // res.status(200).json({
     //   message: 'Patient logged in successfully',
@@ -248,8 +246,8 @@ const deleteDoctor = async (req, res) => {
       return doctor.destroy({ transaction: t });
     });
 
+    await audit(req, 'doctor.delete', { actor: req.user, target: { type: 'doctor', id: doctor.id } });
     res.status(200).json({
-      message: 'doctor deleted successfully',
       deletedDoctor: deletedDoctor.toJSON(),
     });
 

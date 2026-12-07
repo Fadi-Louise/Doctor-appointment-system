@@ -2,6 +2,7 @@ const { validationResult } = require('express-validator');
 const Doctor = require('../models/doctor');
 const Patient = require('../models/patient');
 const { reserveSlot, httpError } = require('./appointment.services');
+const { audit } = require('../utils/audit');
 
 // Looks for a registered account first. Guest records with the same email are reused.
 const findOrCreateGuest = async (values, t) => {
@@ -65,6 +66,7 @@ const submitBooking = async (req, res) => {
             });
         });
 
+        await audit(req, 'booking.create', { target: { type: 'appointment', id: appointment.id } });
         res.render('bookingConfirmed', { doctor, appointment });
     } catch (error) {
         if (error.status && doctor) {

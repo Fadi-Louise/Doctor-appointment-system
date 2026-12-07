@@ -2,6 +2,7 @@ const { Op } = require("sequelize");
 const Appointment = require("../models/appointment");
 const Doctor = require("../models/doctor");
 const Patient = require("../models/patient");
+const { audit } = require('../utils/audit');
 const {
     ACTIVE_STATUSES,
     CREATABLE_STATUSES,
@@ -265,6 +266,7 @@ const updateAppointment = async (req, res) => {
             );
         });
 
+        await audit(req, 'appointment.update', { actor: req.user, target: { type: 'appointment', id: Number(id) } });
         res.redirect('/api/appointments');
     }
 
@@ -288,6 +290,7 @@ const deleteAppointment = async (req, res) => {
         }
 
         const deletedAppointment = await appointment.destroy();
+        await audit(req, 'appointment.delete', { actor: req.user, target: { type: 'appointment', id: appointment.id } });
 
         // Send a JSON response indicating success
         // res.status(200).json({

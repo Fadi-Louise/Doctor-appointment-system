@@ -38,7 +38,7 @@ To use this API:
     DB_PASS=your_db_password
     DB_PORT=3306
     DB_NAME=doctor_appointments
-    JWT_SECRET=a-long-random-string
+    JWT_SECRET=replace-with-at-least-32-random-characters
     JWT_EXPIRES_IN=2h
     ADMIN_EMAIL=admin@example.com
     ADMIN_PASSWORD_HASH=bcrypt-hash-of-admin-password
@@ -58,6 +58,10 @@ To use this API:
   - **Owner or admin:** a patient's or doctor's own account, and appointments or reviews for that user.
   - **Admin only:** listing all patients, creating patients or doctors, deleting doctors, specialty, address, and doctor-specialty changes, and appointment deletes.
 - Unauthenticated requests get `401`. Requests from the wrong role or a non-owner get `403`.
+- Login failures return the same `401 Invalid email or password` for unknown emails and wrong passwords, so accounts cannot be enumerated.
+- Security headers come from `helmet` with a Content Security Policy that allows only this app and the listed CDNs. State-changing requests whose `Origin` host differs from `Host` get `403`.
+- Login, signup and guest booking are rate limited per IP (20 login attempts and 60 submissions per 15 minutes). Behind a proxy, set `TRUST_PROXY`.
+- Security events (logins, booking creation, appointment changes and deletes, QR verification) are written to the `AuditLogs` table with ids, role, action and IP only. Patient names and medical details are never logged or put in URLs, QR codes or WhatsApp messages.
 - Public booking (`/book/:slug`) needs no account. A guest patient record is created with no password, so guests cannot log in. If the email already belongs to a registered account, the booking is refused with `409` and the person is asked to log in.
 
 ## User Interface
