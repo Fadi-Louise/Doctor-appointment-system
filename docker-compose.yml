@@ -2,6 +2,8 @@ services:
   mysql:
     image: mysql:8.0
     restart: unless-stopped
+    # The dump uses lowercase table names (doctors) but the models use Doctors; Linux is case-sensitive by default
+    command: --lower-case-table-names=1
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: doctor_appointments
