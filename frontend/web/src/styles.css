@@ -1395,9 +1395,28 @@ button.btn:disabled,
 .surgery-card .text-link { align-self: flex-start; margin-top: 0.25rem; }
 .surgery-card .btn { text-align: center; }
 .surgery-showcase { display: grid; gap: 1.5rem; }
-.surgery-showcase .surgery-grid { grid-auto-rows: 1fr; }
-.surgery-showcase .surgery-card h3 { min-height: 2.5em; }
-.surgery-showcase .surgery-card > p { min-height: 5.1em; }
+.surgery-showcase .surgery-grid { grid-auto-rows: 30rem; }
+.surgery-showcase .surgery-card h3 {
+  min-height: 2.5em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.surgery-showcase .surgery-card > p {
+  min-height: 5.1em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.surgery-showcase .surgery-facts li { height: 3.2rem; box-sizing: border-box; overflow: hidden; }
+.surgery-showcase .surgery-facts li strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .surgery-photo { width: 100%; max-height: 320px; object-fit: cover; border-radius: var(--radius); box-shadow: var(--shadow); }
 .surgeon-picker { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.75rem; display: grid; gap: 0.5rem; }
 .surgeon-option { display: flex; align-items: center; gap: 0.6rem; }
