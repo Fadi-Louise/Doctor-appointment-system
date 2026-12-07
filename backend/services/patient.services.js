@@ -2,7 +2,7 @@ const Patient = require("../models/patient");
 const Address = require("../models/address");
 const Doctor = require("../models/doctor");
 const Appointment = require("../models/appointment");
-const { finishSession, verifyAdminCredentials, wantsJson } = require("../utils/auth");
+const { finishSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
 const createPatient = async (req, res) => {
@@ -304,23 +304,19 @@ const getPatientDashboard = async (req, res) => {
       completed: appointments.filter(a => a.status === 'completed').length,
     };
 
-    if (wantsJson(req)) {
-      const toRow = (a) => ({
-        id: a.id,
-        appointment_datetime: a.appointment_datetime,
-        status: a.status,
-        reason: a.reason,
-        doctor: a.Doctor ? { id: a.Doctor.id, first_name: a.Doctor.first_name, last_name: a.Doctor.last_name } : null,
-      });
-      return res.json({
-        patient: { id: patient.id, first_name: patient.first_name, last_name: patient.last_name },
-        stats,
-        upcoming: upcoming.map(toRow),
-        past: past.map(toRow),
-      });
-    }
-
-    res.render('patientDashboard', { patient, stats, upcoming, past });
+    const toRow = (a) => ({
+      id: a.id,
+      appointment_datetime: a.appointment_datetime,
+      status: a.status,
+      reason: a.reason,
+      doctor: a.Doctor ? { id: a.Doctor.id, first_name: a.Doctor.first_name, last_name: a.Doctor.last_name } : null,
+    });
+    res.json({
+      patient: { id: patient.id, first_name: patient.first_name, last_name: patient.last_name },
+      stats,
+      upcoming: upcoming.map(toRow),
+      past: past.map(toRow),
+    });
   } catch (error) {
     console.error(error);
     if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
