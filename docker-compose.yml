@@ -9,7 +9,7 @@ services:
       MYSQL_PASSWORD: ${DB_PASS:?Set DB_PASS in .env}
     volumes:
       # Runs once, on first start with an empty volume
-      - ./db/appointmens_booking.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/appointmens_booking.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - mysql_data:/var/lib/mysql
     healthcheck:
       # TCP ping: during init the server has networking disabled, so this only passes once it is ready
@@ -21,8 +21,7 @@ services:
 
   backend:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ./backend
     image: ${BACKEND_IMAGE:-doctor-appointment-backend:local}
     restart: unless-stopped
     depends_on:
@@ -45,8 +44,7 @@ services:
 
   frontend:
     build:
-      context: .
-      dockerfile: frontend/Dockerfile
+      context: ./frontend
     image: ${FRONTEND_IMAGE:-doctor-appointment-frontend:local}
     restart: unless-stopped
     depends_on:

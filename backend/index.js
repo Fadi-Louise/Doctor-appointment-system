@@ -1,3 +1,4 @@
+const path = require("path");
 const express = require("express");
 const helmet = require("helmet");
 require("dotenv").config();
@@ -33,7 +34,8 @@ app.use(helmet({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(originCheck);
-app.use(express.static('public'));
+// Static files live in the frontend folder. In Docker, nginx serves them instead.
+app.use(express.static(path.join(__dirname, '..', 'frontend', 'public')));
 
 // Rate limits on login, signup and guest booking submissions
 app.post(['/api/patients/login', '/api/doctors/login'], loginLimiter);
@@ -41,6 +43,7 @@ app.post(['/api/patients/signup', '/api/doctors/signup', '/book/:slug'], submitL
 
 // Setting view engine
 app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
 
 // Getting routes
 const patients = require('./routes/patient.route');

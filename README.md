@@ -27,10 +27,10 @@ This is a Node.js project developed by Fadi Louise that provides a RESTful API f
 To use this API:
 
 1. Clone the project repository.
-2. Run `npm install` in the project directory.
-3. Configure environment variables for database and authentication in a `.env` file. Here's an example:
+2. Run `npm install` in the `backend/` folder.
+3. Configure environment variables for database and authentication in `backend/.env`. Here's an example:
 
-    Copy `.env.example` to `.env` and fill in the values:
+    Copy `.env.example` to `backend/.env` and fill in the values:
 
     ```
     PORT=3001
@@ -45,10 +45,10 @@ To use this API:
     ADMIN_PASSWORD_HASH=bcrypt-hash-of-admin-password
     ```
 
-    The server will not start without `JWT_SECRET`. Create the database by importing `db/appointmens_booking.sql`.
+    The server will not start without `JWT_SECRET`. Create the database by importing `database/appointmens_booking.sql`.
 
-4. If your database was created before the public booking feature, run the one-time migration once: `node db/migrate-guest-booking.js`. It adds `doctors.slug` (backfilled from each doctor's name), and makes `patients.password` and `patients.address_id` nullable. It is safe to run again.
-5. Start the server with `npm start`.
+4. If your database was created before the public booking feature, run the one-time migration once from `backend/`: `node db/migrate-guest-booking.js`. It adds `doctors.slug` (backfilled from each doctor's name), and makes `patients.password` and `patients.address_id` nullable. It is safe to run again.
+5. Start the server from `backend/` with `npm start`.
 
 ## Authentication and Access Control
 
@@ -67,24 +67,30 @@ To use this API:
 
 ## User Interface
 
-- User-facing pages use Bootstrap 5.3.2 through the shared `views/partials/head.ejs` and `views/partials/foot.ejs`. Pass `title` to the head partial to set the page title.
-- Shared styles are in `public/styles/custom.css`. Shared behavior is in `public/scripts/app.js`: while a form submits, its submit button is disabled and shows "Please wait...". Add `data-no-loading` to a form to opt out.
+- User-facing pages use Bootstrap 5.3.2 through the shared `backend/views/partials/head.ejs` and `foot.ejs`. Pass `title` to the head partial to set the page title.
+- Shared styles are in `frontend/public/styles/custom.css`. Shared behavior is in `frontend/public/scripts/app.js`: while a form submits, its submit button is disabled and shows "Please wait...". Add `data-no-loading` to a form to opt out.
 - Pages converted: doctor dashboard, patient dashboard, public booking and confirmation, QR verification, and the doctor and patient appointment lists. The appointment lists show an empty state when there are no appointments.
 - Admin and CRUD pages (`create*`, `update*`, `detail*`, `header.ejs`, `menu.ejs`) are unchanged and still use Bootstrap 4.
 
 ## Testing
 
-- Run `npm test`. It uses Node's built-in test runner (`node:test`, Node 18+), so no extra packages are needed.
-- Tests in `tests/` cover the appointment status rules, WhatsApp phone normalization and links, and JWT token reading and verification. They do not need MySQL.
+- Run `npm test` in `backend/`. It uses Node's built-in test runner (`node:test`, Node 18+), so no extra packages are needed.
+- Tests in `backend/tests/` cover the appointment status rules, WhatsApp phone normalization and links, and JWT token reading and verification. They do not need MySQL.
 - Double-booking and the database-backed flows are not covered by `npm test`. Check them against a running server with the database.
 
 ## Docker and Deployment
 
+The project is split into three folders:
+
+- `backend/`: the Express app (`index.js`, routes, services, models, EJS views, tests) and its `Dockerfile`. Its `db/configSqlz.js` holds the Sequelize connection.
+- `frontend/`: static files in `frontend/public/` (CSS, JS, images), plus `nginx.conf` and its `Dockerfile`.
+- `database/`: `appointmens_booking.sql`, the schema and seed data.
+
 The stack has three services, defined in `docker-compose.yml`:
 
-- `mysql`: MySQL 8.0. On first start with an empty volume it imports `db/appointmens_booking.sql`.
-- `backend`: the Express app (`Dockerfile`), port 3001 inside the network only.
-- `frontend`: nginx (`frontend/Dockerfile`, `frontend/nginx.conf`). It serves `public/` directly and proxies all other requests to the backend. Published on `HTTP_PORT` (default 8080).
+- `mysql`: MySQL 8.0. On first start with an empty volume it imports `database/appointmens_booking.sql`.
+- `backend`: the Express app (`backend/Dockerfile`), port 3001 inside the network only.
+- `frontend`: nginx (`frontend/Dockerfile`, `frontend/nginx.conf`). It serves `frontend/public/` directly and proxies all other requests to the backend. Published on `HTTP_PORT` (default 8080).
 
 Run it:
 
@@ -101,15 +107,15 @@ Notes:
 
 - `NODE_ENV` defaults to `development`. The login cookie is `secure` only when `NODE_ENV=production`. Set it to `production` only when the site is served over HTTPS, otherwise browsers will not send the cookie.
 - The backend sets `TRUST_PROXY=1`, so it reads the client IP and protocol from nginx's `X-Forwarded-*` headers. Do not expose port 3001 directly.
-- The dump is only imported into an empty volume. Later schema changes need a migration in `db/`.
+- The dump is only imported into an empty volume. Later schema changes need a migration in `backend/db/`.
 
 ### CI/CD
 
 `.github/workflows/ci.yml` runs on pushes to `main`, on pull requests, and manually:
 
-1. **test**: `npm ci` and `npm test`.
+1. **test**: `npm ci` and `npm test` in `backend/`.
 2. **smoke** (after test): builds and starts the compose stack, checks that `/api/doctors` returns 200 through nginx and that static assets are served, then runs `docker compose down -v`.
-3. **publish** (`main` pushes only, after both jobs pass): builds and pushes `ghcr.io/<owner>/<repo>/backend` and `.../frontend`, tagged with the commit SHA and `latest`. It uses the built-in `GITHUB_TOKEN`, so no extra secret is needed. The package must be visible to the deployment target.
+3. **publish** (`main` pushes only, after both jobs pass): builds and pushes `ghcr.io/<owner>/<repo>/backend` (from `backend/`) and `.../frontend` (from `frontend/`), tagged with the commit SHA and `latest`. It uses the built-in `GITHUB_TOKEN`, so no extra secret is needed. The package must be visible to the deployment target.
 
 ## Used Technologies and Libraries
 

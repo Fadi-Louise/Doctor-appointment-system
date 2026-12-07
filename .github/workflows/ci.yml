@@ -20,10 +20,13 @@ jobs:
         with:
           node-version: 20
           cache: npm
+          cache-dependency-path: backend/package-lock.json
 
       - run: npm ci
+        working-directory: backend
 
       - run: npm test
+        working-directory: backend
         env:
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
 
@@ -86,8 +89,8 @@ jobs:
       - name: Build and push backend
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ./Dockerfile
+          context: ./backend
+          file: ./backend/Dockerfile
           push: true
           tags: |
             ${{ env.IMAGE_PREFIX }}/backend:${{ github.sha }}
@@ -96,7 +99,7 @@ jobs:
       - name: Build and push frontend
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ./frontend
           file: ./frontend/Dockerfile
           push: true
           tags: |
