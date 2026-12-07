@@ -2,7 +2,7 @@ const Patient = require("../models/patient");
 const Address = require("../models/address");
 const Doctor = require("../models/doctor");
 const Appointment = require("../models/appointment");
-const { startSession, verifyAdminCredentials } = require("../utils/auth");
+const { finishSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
 const createPatient = async (req, res) => {
@@ -235,8 +235,7 @@ const signupPatient = async (req, res) => {
       address_id,
     });
 
-    startSession(res, { id: patient.id, role: 'patient' });
-    res.redirect(`/api/patients/dashboard/${patient.id}`);
+    finishSession(req, res, { id: patient.id, role: 'patient' }, `/api/patients/dashboard/${patient.id}`);
     // res.status(201).json({
     //   message: 'Patient created successfully',
     //   patient: patient.toJSON(),
@@ -258,9 +257,8 @@ const loginPatient = async (req, res) => {
   try {
     // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
     if (await verifyAdminCredentials(email, password)) {
-      startSession(res, { role: 'admin', email });
       await audit(req, 'admin.login', { actor: { role: 'admin' } });
-      return res.redirect('/admin');
+      return finishSession(req, res, { role: 'admin', email }, '/admin');
     }
 
     const patient = await Patient.findOne({ where: { email } });
@@ -271,9 +269,8 @@ const loginPatient = async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    startSession(res, { id: patient.id, role: 'patient' });
     await audit(req, 'patient.login', { actor: { role: 'patient', id: patient.id } });
-    res.redirect(`/api/patients/dashboard/${patient.id}`);
+    finishSession(req, res, { id: patient.id, role: 'patient' }, `/api/patients/dashboard/${patient.id}`);
   }
   catch (error) {
     console.error(error);

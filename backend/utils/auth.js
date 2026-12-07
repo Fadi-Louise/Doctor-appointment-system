@@ -54,6 +54,15 @@ function startSession(res, payload) {
   return token;
 }
 
+// React clients send Accept: application/json and get the target path back; HTML forms get a redirect
+function finishSession(req, res, payload, redirectTo) {
+  startSession(res, payload);
+  if ((req.headers.accept || '').includes('application/json')) {
+    return res.json({ role: payload.role, redirect: redirectTo });
+  }
+  return res.redirect(redirectTo);
+}
+
 // Admin accounts come from env vars only; nothing is stored in the repo
 async function verifyAdminCredentials(email, password) {
   const adminEmail = process.env.ADMIN_EMAIL;
@@ -71,5 +80,6 @@ module.exports = {
   verifyToken,
   readToken,
   startSession,
+  finishSession,
   verifyAdminCredentials,
 };

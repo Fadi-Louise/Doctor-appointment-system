@@ -82,8 +82,10 @@ const reviews = require("./routes/review.route");
 const bookings = require("./routes/booking.route");
 const admin = require("./routes/admin.route");
 const publicApi = require("./routes/public.route");
+const authApi = require("./routes/auth.route");
 
 // API routes
+app.use('/api/auth', authApi);
 app.use('/api/patients', patients);
 app.use('/api/specialties', specialties);
 app.use("/api/doctors", doctors);

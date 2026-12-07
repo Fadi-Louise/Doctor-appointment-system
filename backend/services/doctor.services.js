@@ -4,7 +4,7 @@ const Specialty = require("../models/specialty");
 const DoctorSpecialty = require("../models/doctor_specialties");
 const Appointment = require("../models/appointment");
 const Patient = require("../models/patient");
-const { startSession, verifyAdminCredentials } = require("../utils/auth");
+const { finishSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
     // Create a doctor
@@ -162,9 +162,8 @@ const loginDoctor = async (req, res) => {
   try {
     // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
     if (await verifyAdminCredentials(email, password)) {
-      startSession(res, { role: 'admin', email });
       await audit(req, 'admin.login', { actor: { role: 'admin' } });
-      return res.redirect('/admin');
+      return finishSession(req, res, { role: 'admin', email }, '/admin');
     }
 
     const doctor = await Doctor.findOne({ where: { email } });
@@ -175,9 +174,8 @@ const loginDoctor = async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    startSession(res, { id: doctor.id, role: 'doctor' });
     await audit(req, 'doctor.login', { actor: { role: 'doctor', id: doctor.id } });
-    res.redirect(`/api/doctors/dashboard/${doctor.id}`);
+    finishSession(req, res, { id: doctor.id, role: 'doctor' }, `/api/doctors/dashboard/${doctor.id}`);
     // res.status(200).json({
     //   message: 'Patient logged in successfully',
     //   token,
