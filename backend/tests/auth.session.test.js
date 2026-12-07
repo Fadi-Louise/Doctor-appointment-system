@@ -19,9 +19,9 @@ function fakeRes() {
 test('finishSession returns JSON with the target path for API clients', () => {
   const res = fakeRes();
   const req = { headers: { accept: 'application/json' } };
-  finishSession(req, res, { id: 7, role: 'patient' }, '/api/patients/dashboard/7');
+  finishSession(req, res, { id: 7, role: 'doctor' }, '/api/doctors/dashboard/7');
   assert.deepEqual(res.cookies, ['access_token']);
-  assert.deepEqual(res.body, { role: 'patient', redirect: '/api/patients/dashboard/7' });
+  assert.deepEqual(res.body, { role: 'doctor', redirect: '/api/doctors/dashboard/7' });
   assert.equal(res.location, undefined);
 });
 

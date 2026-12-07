@@ -6,7 +6,6 @@ const { audit } = require('../utils/audit');
 const {
     ACTIVE_STATUSES,
     CREATABLE_STATUSES,
-    PATIENT_ALLOWED_STATUSES,
     canTransition,
     toSlot,
 } = require("../utils/appointmentRules");
@@ -75,36 +74,6 @@ const getAppointmentByDoctorId = async (req, res) => {
         else {
 
             const appointments = await Appointment.findAll({ where: { doctor_id: doctor_id } });
-
-            if (appointments)
-                res.status(200).json(appointments);
-
-            else {
-                res.status(404).json({ message: 'Appointments not found.' });
-            }
-        }
-    }
-
-    catch (error) {
-        console.error(error);
-    }
-    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
-}
-
-// Search for appointments using patient id
-const getAppointmentByPatientId = async (req, res) => {
-    const patient_id = req.params.patient_id;
-
-    try {
-
-        const patient = await Patient.findByPk(patient_id);
-
-        if (!patient)
-            res.status(404).json({ message: 'Patient not found. No appointments.' });
-
-        else {
-
-            const appointments = await Appointment.findAll({ where: { patient_id: patient_id } });
 
             if (appointments)
                 res.status(200).json(appointments);
@@ -238,9 +207,6 @@ const updateAppointment = async (req, res) => {
             const status = req.body.status ?? appointment.status;
 
             if (status !== appointment.status) {
-                if (req.user.role === 'patient' && !PATIENT_ALLOWED_STATUSES.includes(status)) {
-                    throw httpError(403, 'Patients can only cancel an appointment');
-                }
                 if (!canTransition(appointment.status, status)) {
                     throw httpError(409, `An appointment cannot change from ${appointment.status} to ${status}`);
                 }
@@ -304,7 +270,6 @@ module.exports = {
     getAllAppointments,
     getAppointmentById,
     getAppointmentByDoctorId,
-    getAppointmentByPatientId,
     getAppointmentByDate,
     getAppointmentByStatus,
     createAppointment,

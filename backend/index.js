@@ -34,9 +34,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(originCheck);
 // Static files live in the frontend folder. In Docker, nginx serves them instead.
 
-// Rate limits on login, signup and guest booking submissions
-app.post(['/api/patients/login', '/api/doctors/login'], loginLimiter);
-app.post(['/api/patients/signup', '/book/:slug'], submitLimiter);
+// Rate limits on login and guest booking submissions
+app.post(['/api/doctors/login'], loginLimiter);
+app.post(['/book/:slug'], submitLimiter);
 
 // Current user (if signed in) for the shared nav
 const { readToken, verifyToken } = require("./utils/auth");
@@ -65,13 +65,11 @@ app.post('/logout', (req, res) => {
 });
 
 // Getting routes
-const patients = require('./routes/patient.route');
 const specialties = require('./routes/specialty.route');
 const doctors = require("./routes/doctor.route");
 const addresses = require("./routes/address.route");
 const doctor_specialties = require("./routes/doctor_specialties.route");
 const appointments = require("./routes/appointment.route");
-const reviews = require("./routes/review.route");
 const medicalRecords = require("./routes/medicalRecord.route");
 const bookings = require("./routes/booking.route");
 const publicApi = require("./routes/public.route");
@@ -80,13 +78,11 @@ const adminApi = require("./routes/adminApi.route");
 
 // API routes
 app.use('/api/auth', authApi);
-app.use('/api/patients', patients);
 app.use('/api/specialties', specialties);
 app.use("/api/doctors", doctors);
 app.use("/api/addresses", addresses);
 app.use("/api/doctorSpecialties", doctor_specialties);
 app.use("/api/appointments", appointments);
-app.use("/api/reviews", reviews);
 app.use("/api/records", medicalRecords);
 app.use("/api/public", publicApi);
 app.use('/api/admin', adminApi);

@@ -12,9 +12,6 @@ const TRANSITIONS = {
     canceled: [],
 };
 
-// Patients may only cancel; doctors and admins can use any allowed transition
-const PATIENT_ALLOWED_STATUSES = ['canceled'];
-
 const canTransition = (from, to) => from === to || TRANSITIONS[from].includes(to);
 
 // Appointments are booked to whole seconds, because MySQL DATETIME drops milliseconds
@@ -26,7 +23,6 @@ const toSlot = (value) => {
 module.exports = {
     ACTIVE_STATUSES,
     CREATABLE_STATUSES,
-    PATIENT_ALLOWED_STATUSES,
     canTransition,
     toSlot,
 };

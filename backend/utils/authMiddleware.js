@@ -1,6 +1,5 @@
 const { verifyToken, readToken } = require('./auth');
 const Appointment = require('../models/appointment');
-const Review = require('../models/review');
 
 const forbidden = (res) => res.status(403).json({ error: 'Forbidden' });
 
@@ -40,7 +39,7 @@ const requireOwner = (...owners) => (req, res, next) => authenticate(req, res, (
   return isOwner ? next() : forbidden(res);
 });
 
-// Appointment must belong to the caller as doctor or patient
+// Appointment must belong to the caller as the doctor (admins always pass)
 const requireAppointmentParticipant = (req, res, next) => authenticate(req, res, async () => {
   try {
     if (req.user.role === 'admin') {
@@ -53,27 +52,7 @@ const requireAppointmentParticipant = (req, res, next) => authenticate(req, res,
     }
 
     const isDoctor = req.user.role === 'doctor' && String(appointment.doctor_id) === String(req.user.id);
-    const isPatient = req.user.role === 'patient' && String(appointment.patient_id) === String(req.user.id);
-    return isDoctor || isPatient ? next() : forbidden(res);
-  } catch (error) {
-    next(error);
-  }
-});
-
-// Review must have been written by the caller (patient)
-const requireReviewAuthor = (req, res, next) => authenticate(req, res, async () => {
-  try {
-    if (req.user.role === 'admin') {
-      return next();
-    }
-
-    const review = await Review.findByPk(idFrom(req));
-    if (!review) {
-      return res.status(404).json({ error: 'Review not found' });
-    }
-
-    const isAuthor = req.user.role === 'patient' && String(review.patient_id) === String(req.user.id);
-    return isAuthor ? next() : forbidden(res);
+    return isDoctor ? next() : forbidden(res);
   } catch (error) {
     next(error);
   }
@@ -85,5 +64,4 @@ module.exports = {
   requireRole,
   requireOwner,
   requireAppointmentParticipant,
-  requireReviewAuthor,
 };

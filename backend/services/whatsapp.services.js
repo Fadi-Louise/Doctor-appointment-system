@@ -6,10 +6,9 @@ const { normalizePhone, buildMessage, buildWaLink } = require("../utils/whatsapp
 
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
-// Doctors message the patient, patients message the doctor; admins choose with ?to=
+// Doctors message the patient; admins choose the recipient with ?to=
 const resolveRecipientRole = (user, to) => {
     if (user.role === 'doctor') return 'patient';
-    if (user.role === 'patient') return 'doctor';
     if (to === 'doctor' || to === 'patient') return to;
     throw httpError(400, "Admins must choose the recipient with ?to=doctor or ?to=patient");
 };

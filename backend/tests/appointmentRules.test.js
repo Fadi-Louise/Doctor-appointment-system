@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { canTransition, toSlot, PATIENT_ALLOWED_STATUSES, ACTIVE_STATUSES } = require('../utils/appointmentRules');
+const { canTransition, toSlot, ACTIVE_STATUSES } = require('../utils/appointmentRules');
 
 test('allows the forward status path', () => {
   assert.equal(canTransition('pending', 'scheduled'), true);
@@ -16,10 +16,6 @@ test('blocks moving backwards or out of a final status', () => {
   assert.equal(canTransition('completed', 'pending'), false);
   assert.equal(canTransition('canceled', 'scheduled'), false);
   assert.equal(canTransition('pending', 'completed'), false);
-});
-
-test('patients may only set canceled', () => {
-  assert.deepEqual(PATIENT_ALLOWED_STATUSES, ['canceled']);
 });
 
 test('canceled and completed do not hold a doctor slot', () => {

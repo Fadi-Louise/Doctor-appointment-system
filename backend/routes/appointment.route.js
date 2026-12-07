@@ -6,7 +6,6 @@ const {
     getAllAppointments,
     getAppointmentById,
     getAppointmentByDoctorId,
-    getAppointmentByPatientId,
     getAppointmentByDate,
     getAppointmentByStatus,
     createAppointment,
@@ -51,8 +50,6 @@ router.get("/verify/:token", requireRole('doctor'), verifyAppointment);
 
 router.get("/doctor/:doctor_id", requireOwner(['doctor', req => req.params.doctor_id]), getAppointmentByDoctorId);
 
-router.get("/patient/:patient_id", requireOwner(['patient', req => req.params.patient_id]), getAppointmentByPatientId);
-
 router.get("/status/:status", requireRole(), getAppointmentByStatus);
 
 router.get("/date/:appointment_datetime", requireRole(), getAppointmentByDate);
@@ -62,13 +59,11 @@ router.get("/date/:appointment_datetime", requireRole(), getAppointmentByDate);
 // Create for doctor
 router.post("/drCreate", requireOwner(['doctor', req => req.body.doctor_id]), AppointmentValidator, createAppointment);
 
-// Create for admin or patient (patient can only book for themselves)
-router.post("/create", requireOwner(['patient', req => req.body.patient_id]), AppointmentValidator, createAppointment);
+// Create for admin (patients book through the public booking page)
+router.post("/create", requireRole(), AppointmentValidator, createAppointment);
 
 
-// Update for patient, doctor or admin: the caller must be a participant
-router.put("/updateForPatient", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
-router.put("/updateForDoctor", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
+// Update for doctor or admin: the caller must be a participant
 router.put("/update", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
 
 router.post("/update", requireAppointmentParticipant, AppointmentValidator, updateAppointment);

@@ -38,7 +38,7 @@ const limiterOptions = (message) => ({
 // Brute-force protection for login endpoints
 const loginLimiter = rateLimit(limiterOptions('Too many login attempts. Try again later.'));
 
-// Abuse protection for public signup and guest booking
+// Abuse protection for guest booking and login
 const submitLimiter = rateLimit({
   ...limiterOptions('Too many requests. Try again later.'),
   limit: 60,

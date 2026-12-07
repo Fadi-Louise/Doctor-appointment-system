@@ -16,7 +16,7 @@ function getSecret() {
   return secret;
 }
 
-// Payload is { id, role } where role is 'patient', 'doctor' or 'admin'
+// Payload is { id, role } where role is 'doctor' or 'admin'
 function generateToken(payload) {
   return jwt.sign(payload, getSecret(), { expiresIn: EXPIRES_IN });
 }
