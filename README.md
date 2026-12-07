@@ -45,26 +45,27 @@ To use this API:
     ADMIN_PASSWORD_HASH=bcrypt-hash-of-admin-password
     ```
 
-    The server will not start without `JWT_SECRET`. Create the database by importing `database/appointmens_booking.sql`. Set `DB_SYNC=true` only if you want Sequelize to create missing tables from the models instead (it is off by default, because the SQL dump already defines the schema).
+    The server will not start without `JWT_SECRET`. Create the database by importing `database/hospital_booking.sql`. Set `DB_SYNC=true` only if you want Sequelize to create missing tables from the models instead (it is off by default, because the SQL file already defines the schema).
 
-4. If your database was created before the public booking feature, run the one-time migration once from `backend/`: `node db/migrate-guest-booking.js`. It adds `doctors.slug` (backfilled from each doctor's name), and makes `patients.password` and `patients.address_id` nullable. It is safe to run again.
+4. If your database was created before the hospital update, run the one-time migration once from `backend/`: `node db/migrate-hospital.js`. It drops the old `reviews` table, adds the doctor profile and photo columns, creates the hospital gallery and log tables, merges duplicate specialties, and adds the missing unique keys. It stops without changing anything if two doctors share an email, so fix those first. It is safe to run again.
 5. Start the server from `backend/` with `npm start`.
 
 ## Authentication and Access Control
 
-- Patient signup and login (`/api/patients/signup`, `/api/patients/login`) and doctor login (`/api/doctors/login`) set an httpOnly `access_token` cookie. Doctors cannot sign up; their accounts are created by the creator. API clients can instead send `Authorization: Bearer <token>`.
-- Admin login uses the same login endpoints with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/app/admin`. The dashboard is not linked from the navigation; the creator opens `/app/admin` directly.
-- Creator dashboard (`/app/admin`, admin only, backed by `GET /api/admin/overview`): add doctor accounts with a temporary password, reset a doctor's password, remove doctors, and view and remove patients, appointments and specialties.
+- Doctor login (`/api/doctors/login`) sets an httpOnly `access_token` cookie. Doctors cannot sign up; their accounts are created by the creator. API clients can instead send `Authorization: Bearer <token>`. Patients have no accounts: they book on the public site.
+- Admin login uses the same login endpoint with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/app/admin`. The dashboard is not linked from the navigation; the creator opens `/app/admin` directly.
+- Creator dashboard (`/app/admin`, admin only, backed by `GET /api/admin/overview`): add doctor accounts with a temporary password, reset a doctor's password, remove doctors, view and remove appointments and specialties, and upload or delete hospital gallery photos (`/api/admin/hospital-photos`).
+- Doctors edit their own degrees, bio and profile photo (`PUT /api/doctors/account/:id/profile`, `POST /api/doctors/account/:id/photo`). Doctors also upload medical records (images, PDF and Word files) for their appointments.
 - Roles:
-  - **Public:** patient signup and login, doctor login, doctor directory and search, specialties, addresses, and reviews by doctor.
-  - **Owner or admin:** a patient's or doctor's own account, and appointments or reviews for that user.
-  - **Admin only:** listing all patients, creating patients or doctors, deleting doctors, specialty, address, and doctor-specialty changes, and appointment deletes.
+  - **Public:** doctor directory with degrees, bio and photo, specialties, booked times per doctor and day, hospital gallery, and public booking.
+  - **Owner or admin:** a doctor's own account, profile, photo, dashboard and records.
+  - **Admin only:** creating or deleting doctors, specialty, address, and doctor-specialty changes, appointment deletes, and hospital gallery changes.
 - Unauthenticated requests get `401`. Requests from the wrong role or a non-owner get `403`.
 - Login failures return the same `401 Invalid email or password` for unknown emails and wrong passwords, so accounts cannot be enumerated.
 - Security headers come from `helmet` with a Content Security Policy that allows only this app and the listed CDNs. State-changing requests whose `Origin` host differs from `Host` get `403`.
-- Login, signup and guest booking are rate limited per IP (20 login attempts and 60 submissions per 15 minutes). Behind a proxy, set `TRUST_PROXY`.
-- Security events (logins, booking creation, appointment changes and deletes, QR verification) are written to the `AuditLogs` table with ids, role, action and IP only. Patient names and medical details are never logged or put in URLs, QR codes or WhatsApp messages.
-- Public booking (`/book/:slug`) needs no account. A guest patient record is created with no password, so guests cannot log in. If the email already belongs to a registered account, the booking is refused with `409` and the person is asked to log in.
+- Login and guest booking are rate limited per IP (20 login attempts and 60 submissions per 15 minutes). Behind a proxy, set `TRUST_PROXY`.
+- Security events (logins, booking creation, appointment changes and deletes, QR verification, photo changes) are written to the `audit_logs` table with ids, role, action and IP only. Patient names and medical details are never logged or put in URLs, QR codes or WhatsApp messages.
+- Public booking (`/book/:slug`) needs no account. Booked times are shown in red as taken, so two patients cannot book the same slot.
 
 ## User Interface
 
@@ -85,11 +86,11 @@ The project is split into three folders:
 
 - `backend/`: the Express JSON API (`index.js`, routes, services, models, tests) and its `Dockerfile`. Its `db/configSqlz.js` holds the Sequelize connection.
 - `frontend/`: `web/` (the React app) plus `nginx.conf` and its `Dockerfile`.
-- `database/`: `appointmens_booking.sql`, the schema and seed data.
+- `database/`: `hospital_booking.sql`, the schema and seed data.
 
 The stack has three services, defined in `docker-compose.yml`:
 
-- `mysql`: MySQL 8.0. On first start with an empty volume it imports `database/appointmens_booking.sql`.
+- `mysql`: MySQL 8.0. On first start with an empty volume it imports `database/hospital_booking.sql`.
 - `backend`: the Express app (`backend/Dockerfile`), port 3001 inside the network only.
 - `frontend`: nginx (`frontend/Dockerfile`, `frontend/nginx.conf`). It serves the React build under `/app/` and proxies all other requests to the backend. Published on `HTTP_PORT` (default 8080).
 
