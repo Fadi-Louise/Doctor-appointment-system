@@ -9,6 +9,7 @@ This is a Node.js project developed by Fadi Louise that provides a RESTful API f
 - [Authentication and Access Control](#authentication-and-access-control)
 - [User Interface](#user-interface)
 - [Testing](#testing)
+- [Docker and Deployment](#docker-and-deployment)
 - [Used Technologies and Libraries](#used-technologies-and-libraries)
 - [Known Limitations](#known-limitations)
 - [API Endpoints](#api-endpoints)
@@ -76,6 +77,39 @@ To use this API:
 - Run `npm test`. It uses Node's built-in test runner (`node:test`, Node 18+), so no extra packages are needed.
 - Tests in `tests/` cover the appointment status rules, WhatsApp phone normalization and links, and JWT token reading and verification. They do not need MySQL.
 - Double-booking and the database-backed flows are not covered by `npm test`. Check them against a running server with the database.
+
+## Docker and Deployment
+
+The stack has three services, defined in `docker-compose.yml`:
+
+- `mysql`: MySQL 8.0. On first start with an empty volume it imports `db/appointmens_booking.sql`.
+- `backend`: the Express app (`Dockerfile`), port 3001 inside the network only.
+- `frontend`: nginx (`frontend/Dockerfile`, `frontend/nginx.conf`). It serves `public/` directly and proxies all other requests to the backend. Published on `HTTP_PORT` (default 8080).
+
+Run it:
+
+1. Create `.env` in the project root (or export the variables) with at least:
+   - `MYSQL_ROOT_PASSWORD`
+   - `DB_PASS` (password for the app MySQL user)
+   - `JWT_SECRET` (32+ characters)
+   - Optional: `DB_USER` (default `appuser`), `HTTP_PORT`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `DEFAULT_COUNTRY_CODE`
+2. Run `docker compose up -d --build`.
+3. Open `http://localhost:8080`.
+4. Stop with `docker compose down`. Add `-v` to also delete the MySQL volume, which makes the next start re-import the dump.
+
+Notes:
+
+- `NODE_ENV` defaults to `development`. The login cookie is `secure` only when `NODE_ENV=production`. Set it to `production` only when the site is served over HTTPS, otherwise browsers will not send the cookie.
+- The backend sets `TRUST_PROXY=1`, so it reads the client IP and protocol from nginx's `X-Forwarded-*` headers. Do not expose port 3001 directly.
+- The dump is only imported into an empty volume. Later schema changes need a migration in `db/`.
+
+### CI/CD
+
+`.github/workflows/ci.yml` runs on pushes to `main`, on pull requests, and manually:
+
+1. **test**: `npm ci` and `npm test`.
+2. **smoke** (after test): builds and starts the compose stack, checks that `/api/doctors` returns 200 through nginx and that static assets are served, then runs `docker compose down -v`.
+3. **publish** (`main` pushes only, after both jobs pass): builds and pushes `ghcr.io/<owner>/<repo>/backend` and `.../frontend`, tagged with the commit SHA and `latest`. It uses the built-in `GITHUB_TOKEN`, so no extra secret is needed. The package must be visible to the deployment target.
 
 ## Used Technologies and Libraries
 
