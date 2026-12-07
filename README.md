@@ -10,6 +10,7 @@ This is a Node.js project developed by Fadi Louise that provides a RESTful API f
 - [User Interface](#user-interface)
 - [Testing](#testing)
 - [Used Technologies and Libraries](#used-technologies-and-libraries)
+- [Known Limitations](#known-limitations)
 - [API Endpoints](#api-endpoints)
   - [Patients](#patients)
   - [Doctors](#doctors)
@@ -76,10 +77,23 @@ To use this API:
 
 - [Node.js](https://nodejs.org/)
 - [Express.js](https://expressjs.com/)
-- [MySQL](https://www.mysql.com/)
+- [MySQL](https://www.mysql.com/) with [Sequelize](https://sequelize.org/) and [mysql2](https://www.npmjs.com/package/mysql2)
+- [EJS](https://ejs.co/) with [ejs-mate](https://www.npmjs.com/package/ejs-mate) for views
+- [Bootstrap](https://getbootstrap.com/) 5.3.2 for user-facing pages
 - [JWT](https://jwt.io/)
 - [bcrypt](https://www.npmjs.com/package/bcrypt)
+- [express-validator](https://express-validator.github.io/docs/)
+- [qrcode](https://www.npmjs.com/package/qrcode) for booking and check-in QR codes
 - [dotenv](https://www.npmjs.com/package/dotenv)
+
+## Known Limitations
+
+- The appointment list's Update links point to `/api/appointments/updateAppointment/:id`, but the route is `/api/appointments/update/:id`.
+- `routes/appointment.route.js` has a duplicate `module.exports`.
+- `/book/:slug` has no CSRF protection or rate limiting. A `409` on a registered email reveals that an account exists.
+- The WhatsApp default country code (`DEFAULT_COUNTRY_CODE`) must be set for your clinic. Numbers are not checked against WhatsApp.
+- Doctor and patient profile updates require the password to be re-sent.
+- `npm audit` reports findings that have not been reviewed.
 
 ## API Endpoints
 

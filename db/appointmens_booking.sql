@@ -62,16 +62,18 @@ CREATE TABLE IF NOT EXISTS `doctors` (
   `clinic_address_id` int(11) DEFAULT NULL,
   `password` varchar(200) DEFAULT NULL,
   `date_of_birth` date DEFAULT NULL,
+  `slug` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `slug` (`slug`),
   KEY `clinic_address_id` (`clinic_address_id`),
   CONSTRAINT `doctors_ibfk_1` FOREIGN KEY (`clinic_address_id`) REFERENCES `addresses` (`id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb3;
 
 -- Dumping data for table doctor_appointments.doctors: ~2 rows (approximately)
 /*!40000 ALTER TABLE `doctors` DISABLE KEYS */;
-INSERT INTO `doctors` (`id`, `first_name`, `last_name`, `email`, `phone_number`, `clinic_address_id`, `password`, `date_of_birth`) VALUES
-	(1, 'John', 'Doe', 'johndoe@example.com', '123-456-7890', 1, 'hashedpassword1', NULL),
-	(2, 'Alice', 'Smith', 'alicesmith@example.com', '987-654-3210', 2, 'hashedpassword2', NULL);
+INSERT INTO `doctors` (`id`, `first_name`, `last_name`, `email`, `phone_number`, `clinic_address_id`, `password`, `date_of_birth`, `slug`) VALUES
+	(1, 'John', 'Doe', 'johndoe@example.com', '123-456-7890', 1, 'hashedpassword1', NULL, 'dr-john-doe'),
+	(2, 'Alice', 'Smith', 'alicesmith@example.com', '987-654-3210', 2, 'hashedpassword2', NULL, 'dr-alice-smith');
 /*!40000 ALTER TABLE `doctors` ENABLE KEYS */;
 
 -- Dumping structure for table doctor_appointments.doctor_specialties
