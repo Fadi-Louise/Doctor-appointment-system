@@ -130,7 +130,7 @@ CREATE TABLE IF NOT EXISTS `notification_logs` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `appointment_id` INT NULL,
   `sent_by_role` VARCHAR(20) NOT NULL,
-  `sent_by_id` INT NOT NULL,
+  `sent_by_id` INT NULL,
   `recipient_role` VARCHAR(20) NOT NULL,
   `recipient_phone` VARCHAR(20) NOT NULL,
   `appointment_status` VARCHAR(20) NULL,

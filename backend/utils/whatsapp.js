@@ -4,6 +4,8 @@ const STATUS_TEXT = {
     pending: (date) => `Appointment request for ${date}.`,
     scheduled: (date) => `Your appointment on ${date} is confirmed.`,
     canceled: (date) => `Your appointment on ${date} was canceled.`,
+    // A declined booking request is stored as canceled; this key gives the patient the accurate wording
+    declined: (date) => `Your appointment request for ${date} could not be accepted.`,
     completed: (date) => `Your appointment on ${date} is marked as completed.`,
 };
 

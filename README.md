@@ -100,7 +100,7 @@ Run it:
    - `MYSQL_ROOT_PASSWORD`
    - `DB_PASS` (password for the app MySQL user)
    - `JWT_SECRET` (32+ characters)
-   - Optional: `DB_USER` (default `appuser`), `HTTP_PORT`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `DEFAULT_COUNTRY_CODE`
+   - Optional: `DB_USER` (default `appuser`), `HTTP_PORT`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `DEFAULT_COUNTRY_CODE`, `HOSPITAL_TZ` (default `Asia/Damascus`, the timezone used for booking times)
 2. Run `docker compose up -d --build`. The project is named `medsync-hospital`, so it appears as one group in Docker Desktop. A local `.env` with working values is git-ignored.
 3. Open `http://localhost:8080/app` (admin login: `ADMIN_EMAIL` and the password you hashed into `ADMIN_PASSWORD_HASH`).
 4. Stop with `docker compose down`. Add `-v` to also delete the MySQL volume, which makes the next start re-import the dump.

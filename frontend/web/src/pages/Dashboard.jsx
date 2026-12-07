@@ -172,7 +172,7 @@ export default function Dashboard() {
       {notice && (
         <div className="card notice-card">
           <p>{t(notice.decision === 'accept' ? 'dash.acceptedNotice' : 'dash.declinedNotice')} <strong>{notice.name}</strong></p>
-          <a className="btn btn-secondary btn-sm" href={`/api/appointments/whatsapp/${notice.id}`} target="_blank" rel="noopener">{t('dash.notifyWhatsapp')}</a>
+          <a className="btn btn-secondary btn-sm" href={`/api/appointments/whatsapp/${notice.id}${notice.decision === 'decline' ? '?decision=decline' : ''}`} target="_blank" rel="noopener">{t('dash.notifyWhatsapp')}</a>
         </div>
       )}
       <DoctorView data={state.data} t={t} lang={lang} onDecide={decide} busyId={busyId} />

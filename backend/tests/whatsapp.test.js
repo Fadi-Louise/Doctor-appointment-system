@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizePhone, buildWaLink } = require('../utils/whatsapp');
+const { normalizePhone, buildWaLink, buildMessage } = require('../utils/whatsapp');
 
 test('adds the default country code to an 8-digit local number', () => {
   assert.equal(normalizePhone('12345678', '961'), '96112345678');
@@ -21,6 +21,11 @@ test('converts a 00 prefix to digits without the plus sign', () => {
 test('rejects numbers that are too short or too long', () => {
   assert.equal(normalizePhone('1234567', '961'), null);
   assert.equal(normalizePhone('1234567890123456', '961'), null);
+});
+
+test('uses declined wording for a declined request instead of canceled wording', () => {
+  assert.match(buildMessage('declined', '2026-12-08T13:00:00Z'), /could not be accepted/);
+  assert.match(buildMessage('canceled', '2026-12-08T13:00:00Z'), /was canceled/);
 });
 
 test('builds a wa.me link with an encoded message', () => {

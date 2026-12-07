@@ -27,7 +27,7 @@ router.get("/", requireRole(), getAllAppointments);
 // Opens a prefilled wa.me chat with the other participant and logs it
 router.get("/whatsapp/:id", requireAppointmentParticipant, async (req, res, next) => {
     try {
-        const link = await getWhatsAppLink(req.user, req.params.id, req.query.to);
+        const link = await getWhatsAppLink(req.user, req.params.id, req.query.to, req.query.decision);
         res.redirect(link);
     } catch (error) {
         if (error.status) return res.status(error.status).json({ error: error.message });

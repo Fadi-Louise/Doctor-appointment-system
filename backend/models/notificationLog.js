@@ -20,9 +20,10 @@ const NotificationLog = db.define("NotificationLog", {
         allowNull: false,
     },
 
+    // Null when an admin sends the link; admin tokens carry no user id
     sent_by_id: {
         type: DataTypes.INTEGER,
-        allowNull: false,
+        allowNull: true,
     },
 
     recipient_role: {
