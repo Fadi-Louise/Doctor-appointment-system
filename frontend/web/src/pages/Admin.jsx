@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
-import { formatDateTime } from '../format.js';
 import { errorText, sendJson } from '../api.js';
 import HospitalPhotosPanel from './HospitalPhotosPanel.jsx';
+import { AppointmentsPanel, LogsPanel, PatientsAdminPanel, SurgeriesAdminPanel } from './AdminPanels.jsx';
+
+const ADMIN_TABS = ['doctors', 'appointments', 'patients', 'surgeries', 'photos', 'logs'];
 
 const EMPTY_DOCTOR = {
   first_name: '',
@@ -17,9 +19,10 @@ const EMPTY_DOCTOR = {
 };
 
 export default function Admin() {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const [state, setState] = useState({ data: null, loading: true, denied: false, error: false });
   const [notice, setNotice] = useState(null);
+  const [tab, setTab] = useState('doctors');
 
   const load = useCallback(async () => {
     const response = await sendJson('GET', '/api/admin/overview');
@@ -63,7 +66,7 @@ export default function Admin() {
     return <section className="container section"><p className="alert" role="alert">{t('admin.loadError')}</p></section>;
   }
 
-  const { doctors, appointments, specialties, addresses } = state.data;
+  const { doctors, appointments, specialties, addresses, patients, surgeryTypes } = state.data;
 
   return (
     <section className="container section">
@@ -76,90 +79,84 @@ export default function Admin() {
 
       <div className="stat-grid">
         <StatCard label={t('admin.statDoctors')} value={doctors.length} />
+        <StatCard label={t('admin.statPatients')} value={patients.length} />
         <StatCard label={t('admin.statAppointments')} value={appointments.length} />
         <StatCard label={t('admin.statClinics')} value={addresses.length} />
       </div>
 
-      <div className="admin-grid">
-        <CreateDoctorForm
-          addresses={addresses}
-          specialties={specialties}
-          onCreate={(body) => run('POST', '/api/admin/doctors', body, 'admin.created')}
-        />
+      <nav className="tabs no-print" role="tablist" aria-label={t('dash.sections')}>
+        {ADMIN_TABS.map((name) => (
+          <button type="button" role="tab" key={name} aria-selected={tab === name} className={tab === name ? 'is-active' : ''} onClick={() => setTab(name)}>
+            {t(`admin.tab.${name}`)}
+          </button>
+        ))}
+      </nav>
 
-        <div className="card">
-          <SpecialtyManager
-            specialties={specialties}
-            onAdd={(name) => run('POST', '/api/specialties/create/', { name }, 'admin.specialtyAdded')}
-            onRemove={(item) => {
-              if (!window.confirm(t('admin.confirmRemoveSpecialty'))) return;
-              run('DELETE', `/api/specialties/id/${item.id}`, undefined, 'admin.specialtyRemoved');
-            }}
-          />
+      {tab === 'doctors' && (
+        <>
+          <div className="admin-grid">
+            <CreateDoctorForm
+              addresses={addresses}
+              specialties={specialties}
+              onCreate={(body) => run('POST', '/api/admin/doctors', body, 'admin.created')}
+            />
 
-          <h2>{t('admin.clinicsTitle')}</h2>
-          {addresses.length ? (
-            <ul className="chip-list">
-              {addresses.map((item) => <li key={item.id}>{[item.street_address, item.city].filter(Boolean).join(', ')}</li>)}
-            </ul>
-          ) : <p className="muted">{t('admin.noClinics')}</p>}
-        </div>
-      </div>
-
-      <h2 className="dash-heading">{t('admin.doctorsTitle')}</h2>
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('admin.name')}</th>
-              <th>{t('admin.email')}</th>
-              <th>{t('admin.clinic')}</th>
-              <th>{t('admin.actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {doctors.length === 0 && <tr><td colSpan={4} className="empty-cell">{t('admin.noDoctors')}</td></tr>}
-            {doctors.map((doctor) => (
-              <DoctorRow
-                key={doctor.id}
-                doctor={doctor}
-                onPassword={(password) => run('POST', `/api/admin/doctors/${doctor.id}/password`, { password }, 'admin.passwordUpdated')}
-                onRemove={() => {
-                  if (!window.confirm(t('admin.confirmRemove'))) return;
-                  run('DELETE', `/api/admin/doctors/${doctor.id}`, undefined, 'admin.removed');
+            <div className="card">
+              <SpecialtyManager
+                specialties={specialties}
+                onAdd={(name) => run('POST', '/api/specialties/create/', { name }, 'admin.specialtyAdded')}
+                onRemove={(item) => {
+                  if (!window.confirm(t('admin.confirmRemoveSpecialty'))) return;
+                  run('DELETE', `/api/specialties/id/${item.id}`, undefined, 'admin.specialtyRemoved');
                 }}
               />
-            ))}
-          </tbody>
-        </table>
-      </div>
 
-      <HospitalPhotosPanel />
+              <h2>{t('admin.clinicsTitle')}</h2>
+              {addresses.length ? (
+                <ul className="chip-list">
+                  {addresses.map((item) => <li key={item.id}>{[item.street_address, item.city].filter(Boolean).join(', ')}</li>)}
+                </ul>
+              ) : <p className="muted">{t('admin.noClinics')}</p>}
+            </div>
+          </div>
 
-      <h2 className="dash-heading">{t('admin.appointmentsTitle')}</h2>
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('dash.when')}</th>
-              <th>{t('dash.doctor')}</th>
-              <th>{t('dash.patient')}</th>
-              <th>{t('dash.status')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {appointments.length === 0 && <tr><td colSpan={4} className="empty-cell">{t('admin.noAppointments')}</td></tr>}
-            {appointments.map((appointment) => (
-              <tr key={appointment.id}>
-                <td>{formatDateTime(appointment.appointment_datetime, lang)}</td>
-                <td>#{appointment.doctor_id}</td>
-                <td>#{appointment.patient_id}</td>
-                <td>{t(`status.${appointment.status}`)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          <h2 className="dash-heading">{t('admin.doctorsTitle')}</h2>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t('admin.name')}</th>
+                  <th>{t('admin.email')}</th>
+                  <th>{t('admin.clinic')}</th>
+                  <th>{t('admin.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {doctors.length === 0 && <tr><td colSpan={4} className="empty-cell">{t('admin.noDoctors')}</td></tr>}
+                {doctors.map((doctor) => (
+                  <DoctorRow
+                    key={doctor.id}
+                    doctor={doctor}
+                    addresses={addresses}
+                    onSave={(body) => run('PUT', `/api/admin/doctors/${doctor.id}`, body, 'admin.saved')}
+                    onPassword={(password) => run('POST', `/api/admin/doctors/${doctor.id}/password`, { password }, 'admin.passwordUpdated')}
+                    onRemove={() => {
+                      if (!window.confirm(t('admin.confirmRemove'))) return;
+                      run('DELETE', `/api/admin/doctors/${doctor.id}`, undefined, 'admin.removed');
+                    }}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {tab === 'appointments' && <AppointmentsPanel appointments={appointments} run={run} />}
+      {tab === 'patients' && <PatientsAdminPanel patients={patients} run={run} />}
+      {tab === 'surgeries' && <SurgeriesAdminPanel surgeryTypes={surgeryTypes} run={run} />}
+      {tab === 'photos' && <HospitalPhotosPanel />}
+      {tab === 'logs' && <LogsPanel />}
     </section>
   );
 }
@@ -286,15 +283,43 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
   );
 }
 
-function DoctorRow({ doctor, onPassword, onRemove }) {
+function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
   const { t } = useLanguage();
   const [password, setPassword] = useState('');
+  const [edit, setEdit] = useState(null);
   const clinic = doctor.Address ? [doctor.Address.street_address, doctor.Address.city].filter(Boolean).join(', ') : '';
 
   const submitPassword = async (event) => {
     event.preventDefault();
     if (await onPassword(password)) setPassword('');
   };
+
+  const submitEdit = async (event) => {
+    event.preventDefault();
+    if (await onSave({ ...edit, clinic_address_id: Number(edit.clinic_address_id) })) setEdit(null);
+  };
+
+  if (edit) {
+    const update = (event) => setEdit({ ...edit, [event.target.name]: event.target.value });
+    return (
+      <tr>
+        <td colSpan={4}>
+          <form className="admin-edit-row" onSubmit={submitEdit}>
+            <input name="first_name" aria-label={t('admin.firstName')} value={edit.first_name} onChange={update} required />
+            <input name="last_name" aria-label={t('admin.lastName')} value={edit.last_name} onChange={update} required />
+            <input name="phone_number" aria-label={t('admin.phone')} value={edit.phone_number} onChange={update} dir="ltr" placeholder="+963 949273589" pattern="\+[1-9][\d\s-]{7,20}" required />
+            <select name="clinic_address_id" aria-label={t('admin.clinic')} value={edit.clinic_address_id} onChange={update} required>
+              {addresses.map((item) => (
+                <option key={item.id} value={item.id}>{[item.street_address, item.city].filter(Boolean).join(', ')}</option>
+              ))}
+            </select>
+            <button type="submit" className="btn btn-sm btn-primary">{t('admin.save')}</button>
+            <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEdit(null)}>{t('admin.cancel')}</button>
+          </form>
+        </td>
+      </tr>
+    );
+  }
 
   return (
     <tr>
@@ -315,6 +340,13 @@ function DoctorRow({ doctor, onPassword, onRemove }) {
           />
           <button type="submit" className="btn btn-sm btn-secondary">{t('admin.setPassword')}</button>
         </form>
+        <button
+          type="button"
+          className="btn btn-sm btn-secondary"
+          onClick={() => setEdit({ first_name: doctor.first_name, last_name: doctor.last_name, phone_number: doctor.phone_number || '', clinic_address_id: doctor.clinic_address_id })}
+        >
+          {t('admin.edit')}
+        </button>
         <button type="button" className="btn btn-sm btn-danger" onClick={onRemove}>{t('admin.remove')}</button>
       </td>
     </tr>

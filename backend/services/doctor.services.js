@@ -320,6 +320,7 @@ const getDoctorDashboard = async (req, res) => {
     res.json({
       doctor: { id: doctor.id, first_name: doctor.first_name, last_name: doctor.last_name, slug: doctor.slug },
       stats,
+      pendingRequests: appointments.filter(a => a.status === 'pending').map(toRow),
       todayAppointments: todayAppointments.map(toRow),
       upcoming: upcoming.map(toRow),
       surgeries: appointments.filter(a => a.type === 'surgery').reverse().map(toRow),

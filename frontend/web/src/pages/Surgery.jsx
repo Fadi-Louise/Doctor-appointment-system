@@ -58,9 +58,17 @@ export default function Surgery() {
                   <dd>{localized(surgery, 'recovery', lang)}</dd>
                 </dl>
                 <p className="small">
-                  {surgery.doctors.length > 0
-                    ? `${t('surgery.surgeons')}: ${surgery.doctors.map((d) => `${lang === 'ar' ? 'د. ' : 'Dr. '}${d.first_name} ${d.last_name}`).join('، ')}`
-                    : t('surgery.noSurgeon')}
+                  {surgery.doctors.length > 0 ? (
+                    <>
+                      {t('surgery.surgeons')}:{' '}
+                      {surgery.doctors.map((d, i) => (
+                        <span key={d.id ?? i}>
+                          {i > 0 && '، '}
+                          <bdi>{`${lang === 'ar' ? 'د. ' : 'Dr. '}${d.first_name} ${d.last_name}`}</bdi>
+                        </span>
+                      ))}
+                    </>
+                  ) : t('surgery.noSurgeon')}
                 </p>
                 {surgery.doctors.length > 0 ? (
                   <Link to={`/surgery/${encodeURIComponent(surgery.slug)}`} className="btn btn-primary">{t('surgery.book')}</Link>

@@ -4,6 +4,9 @@ const Address = require('../models/address');
 const Patient = require('../models/patient');
 const Appointment = require('../models/appointment');
 const Specialty = require('../models/specialty');
+const SurgeryType = require('../models/surgeryType');
+const AuditLog = require('../models/auditLog');
+const NotificationLog = require('../models/notificationLog');
 const DoctorSpecialty = require('../models/doctor_specialties');
 const { audit } = require('../utils/audit');
 const { createDoctorRecord } = require('./doctor.services');
@@ -19,14 +22,23 @@ const passwordRules = [
 
 // Every doctor, patient, appointment, specialty and address; password hashes are never returned
 const loadOverview = async () => {
-  const [doctors, patients, appointments, specialties, addresses] = await Promise.all([
+  const [doctors, patients, appointments, specialties, addresses, surgeryTypes] = await Promise.all([
     Doctor.findAll({ attributes: { exclude: ['password'] }, include: [Address], order: [['last_name', 'ASC']] }),
-    Patient.findAll({ attributes: { exclude: ['password'] } }),
-    Appointment.findAll({ order: [['appointment_datetime', 'DESC']], limit: 100 }),
+    Patient.findAll({ attributes: { exclude: ['password'] }, order: [['last_name', 'ASC']] }),
+    Appointment.findAll({
+      order: [['appointment_datetime', 'DESC']],
+      limit: 200,
+      include: [
+        { model: Doctor, attributes: ['id', 'first_name', 'last_name'] },
+        { model: Patient, attributes: ['id', 'first_name', 'last_name', 'phone_number'] },
+        { model: SurgeryType, attributes: ['id', 'name_en', 'name_ar'] },
+      ],
+    }),
     Specialty.findAll({ order: [['name', 'ASC']] }),
     Address.findAll(),
+    SurgeryType.findAll({ order: [['id', 'ASC']] }),
   ]);
-  return { doctors, patients, appointments, specialties, addresses };
+  return { doctors, patients, appointments, specialties, addresses, surgeryTypes };
 };
 
 // Shared by the HTML and JSON handlers; returns false when the doctor does not exist
@@ -112,10 +124,139 @@ const removeDoctorJson = async (req, res) => {
   }
 };
 
+const PHONE_PATTERN = /^\+[1-9][\d\s-]{7,20}$/;
+const STATUSES = ['pending', 'scheduled', 'canceled', 'completed'];
+
+// Copies only the allowed, non-empty string fields from a request body
+const pick = (source, keys) => Object.fromEntries(
+  keys.filter((key) => typeof source[key] === 'string' && source[key].trim() !== '').map((key) => [key, source[key].trim()]),
+);
+
+const invalid = (res, message) => res.status(400).json({ error: message });
+
+const updateDoctorJson = async (req, res) => {
+  try {
+    const doctor = await Doctor.findByPk(req.params.id);
+    if (!doctor) return res.status(404).json({ error: 'Doctor not found' });
+    const changes = pick(req.body, ['first_name', 'last_name', 'phone_number']);
+    if (changes.phone_number && !PHONE_PATTERN.test(changes.phone_number)) return invalid(res, 'Phone number must look like +963 xxxxxxxxx');
+    if (req.body.clinic_address_id) {
+      if (!(await Address.findByPk(req.body.clinic_address_id))) return invalid(res, 'Address not found');
+      changes.clinic_address_id = Number(req.body.clinic_address_id);
+    }
+    await doctor.update(changes);
+    await audit(req, 'doctor.update', { actor: req.user, target: { type: 'doctor', id: doctor.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Could not update the doctor' });
+  }
+};
+
+const updatePatientJson = async (req, res) => {
+  try {
+    const patient = await Patient.findByPk(req.params.id);
+    if (!patient) return res.status(404).json({ error: 'Patient not found' });
+    const changes = pick(req.body, ['first_name', 'last_name', 'phone_number', 'email']);
+    if (changes.phone_number && !PHONE_PATTERN.test(changes.phone_number)) return invalid(res, 'Phone number must look like +963 xxxxxxxxx');
+    await patient.update(changes);
+    await audit(req, 'patient.update', { actor: req.user, target: { type: 'patient', id: patient.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    if (error.name === 'SequelizeValidationError') return invalid(res, 'Invalid patient details');
+    console.error(error);
+    res.status(500).json({ error: 'Could not update the patient' });
+  }
+};
+
+const removePatientJson = async (req, res) => {
+  try {
+    const patient = await Patient.findByPk(req.params.id);
+    if (!patient) return res.status(404).json({ error: 'Patient not found' });
+    if (await Appointment.count({ where: { patient_id: patient.id } })) {
+      return res.status(409).json({ error: 'Patient has appointments and cannot be removed' });
+    }
+    await patient.destroy();
+    await audit(req, 'patient.delete', { actor: req.user, target: { type: 'patient', id: req.params.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Could not remove the patient' });
+  }
+};
+
+const updateAppointmentStatusJson = async (req, res) => {
+  try {
+    if (!STATUSES.includes(req.body.status)) return invalid(res, 'Invalid status');
+    const appointment = await Appointment.findByPk(req.params.id);
+    if (!appointment) return res.status(404).json({ error: 'Appointment not found' });
+    await appointment.update({ status: req.body.status });
+    await audit(req, 'appointment.status', { actor: req.user, target: { type: 'appointment', id: appointment.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Could not update the appointment' });
+  }
+};
+
+const removeAppointmentJson = async (req, res) => {
+  try {
+    const appointment = await Appointment.findByPk(req.params.id);
+    if (!appointment) return res.status(404).json({ error: 'Appointment not found' });
+    await appointment.destroy();
+    await audit(req, 'appointment.delete', { actor: req.user, target: { type: 'appointment', id: req.params.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Could not remove the appointment' });
+  }
+};
+
+const updateSurgeryTypeJson = async (req, res) => {
+  try {
+    const surgery = await SurgeryType.findByPk(req.params.id);
+    if (!surgery) return res.status(404).json({ error: 'Surgery not found' });
+    const changes = pick(req.body, ['name_en', 'name_ar', 'summary_en', 'summary_ar']);
+    for (const key of ['duration_minutes', 'hospital_stay_days']) {
+      if (req.body[key] === undefined || req.body[key] === '') continue;
+      const value = Number(req.body[key]);
+      if (!Number.isInteger(value) || value < (key === 'duration_minutes' ? 5 : 0) || value > 100000) return invalid(res, `Invalid ${key}`);
+      changes[key] = value;
+    }
+    await surgery.update(changes);
+    await audit(req, 'surgery.update', { actor: req.user, target: { type: 'surgery_type', id: surgery.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Could not update the surgery' });
+  }
+};
+
+// Latest WhatsApp notices and security events
+const getAdminLogs = async (req, res) => {
+  try {
+    const [notifications, audits] = await Promise.all([
+      NotificationLog.findAll({ order: [['created_at', 'DESC']], limit: 100 }),
+      AuditLog.findAll({ order: [['created_at', 'DESC']], limit: 100 }),
+    ]);
+    res.json({ notifications, audits });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 module.exports = {
   passwordRules,
   getAdminOverview,
   createDoctorJson,
   resetDoctorPasswordJson,
   removeDoctorJson,
+  updateDoctorJson,
+  updatePatientJson,
+  removePatientJson,
+  updateAppointmentStatusJson,
+  removeAppointmentJson,
+  updateSurgeryTypeJson,
+  getAdminLogs,
 };

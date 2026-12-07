@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
+import AlertControls from '../components/AlertControls.jsx';
+import { playChime, showSystemNotification } from '../notify.js';
 import DoctorProfile from './DoctorProfile.jsx';
 import AvailabilityPanel from './AvailabilityPanel.jsx';
 import PatientsPanel from './PatientsPanel.jsx';
@@ -49,6 +51,7 @@ function AppointmentTable({ headers, rows, empty }) {
 }
 
 const TABS = ['overview', 'surgeries', 'patients', 'report', 'settings'];
+const POLL_MS = 15000;
 
 export default function Dashboard() {
   const { t, lang } = useLanguage();
@@ -58,12 +61,55 @@ export default function Dashboard() {
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState(false);
   const [composer, setComposer] = useState(null);
+  const [soundOn, setSoundOn] = useState(false);
+  const soundRef = useRef(false);
+  const seenRef = useRef(null);
+  const doctorId = state.data?.doctor.id;
 
-  const loadDashboard = useCallback(async (doctorId) => {
-    const response = await fetch(`/api/doctors/dashboard/${doctorId}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+  const loadDashboard = useCallback(async (id) => {
+    const response = await fetch(`/api/doctors/dashboard/${id}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
     return response.json();
   }, []);
+
+  useEffect(() => {
+    soundRef.current = soundOn;
+  }, [soundOn]);
+
+  // Poll for new pending requests; chime, pop up and badge the tab title when one arrives
+  useEffect(() => {
+    if (!doctorId) return undefined;
+    const baseTitle = document.title.replace(/^\(\d+\)\s*/, '');
+    let active = true;
+
+    async function check() {
+      try {
+        const data = await loadDashboard(doctorId);
+        if (!active) return;
+        const pending = data.pendingRequests ?? [];
+        const ids = new Set(pending.map((p) => p.id));
+        const fresh = seenRef.current ? pending.filter((p) => !seenRef.current.has(p.id)) : [];
+        seenRef.current = ids;
+        document.title = ids.size > 0 ? `(${ids.size}) ${baseTitle}` : baseTitle;
+        setState((prev) => (prev.data ? { ...prev, data } : prev));
+        if (fresh.length > 0) {
+          if (soundRef.current) playChime();
+          const who = fresh.length === 1 ? fullName(fresh[0].patient) : `${fresh.length} ${t('alerts.newRequests')}`;
+          showSystemNotification(t('alerts.newRequest'), who);
+        }
+      } catch {
+        // Keep the last known data; the next poll will retry.
+      }
+    }
+
+    check();
+    const timer = setInterval(check, POLL_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.title = baseTitle;
+    };
+  }, [doctorId, loadDashboard, t]);
 
   useEffect(() => {
     let active = true;
@@ -182,6 +228,7 @@ export default function Dashboard() {
       </nav>
 
       {actionError && <p className="alert" role="alert">{t('dash.decisionFailed')}</p>}
+      <AlertControls soundOn={soundOn} onSoundChange={setSoundOn} />
       {composer && (
         <NoticeComposer
           key={`${composer.id}-${composer.decision ?? 'update'}`}

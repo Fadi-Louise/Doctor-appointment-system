@@ -9,6 +9,13 @@ const {
   createDoctorJson,
   resetDoctorPasswordJson,
   removeDoctorJson,
+  updateDoctorJson,
+  updatePatientJson,
+  removePatientJson,
+  updateAppointmentStatusJson,
+  removeAppointmentJson,
+  updateSurgeryTypeJson,
+  getAdminLogs,
 } = require('../services/admin.services');
 const { uploadHospitalPhoto, deleteHospitalPhoto, HOSPITAL_PHOTO_FOLDER } = require('../services/hospitalPhoto.services');
 
@@ -27,6 +34,16 @@ router.get('/overview', requireRole(), getAdminOverview);
 router.post('/doctors', requireRole(), DoctorValidator, createDoctorJson);
 router.post('/doctors/:id/password', requireRole(), passwordRules, validateRequest, resetDoctorPasswordJson);
 router.delete('/doctors/:id', requireRole(), removeDoctorJson);
+router.put('/doctors/:id', requireRole(), updateDoctorJson);
+
+router.put('/patients/:id', requireRole(), updatePatientJson);
+router.delete('/patients/:id', requireRole(), removePatientJson);
+
+router.put('/appointments/:id/status', requireRole(), updateAppointmentStatusJson);
+router.delete('/appointments/:id', requireRole(), removeAppointmentJson);
+
+router.put('/surgery-types/:id', requireRole(), updateSurgeryTypeJson);
+router.get('/logs', requireRole(), getAdminLogs);
 
 // Hospital gallery shown on the public home page
 router.post('/hospital-photos', requireRole(), imageUpload(HOSPITAL_PHOTO_FOLDER, 'photo'), uploadHospitalPhoto);

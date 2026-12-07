@@ -55,8 +55,16 @@ To use this API:
 ## Authentication and Access Control
 
 - Doctor login (`/api/doctors/login`) sets an httpOnly `access_token` cookie. Doctors cannot sign up; their accounts are created by the creator. API clients can instead send `Authorization: Bearer <token>`. Patients have no accounts: they book on the public site.
-- Admin login uses the same login endpoint with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/app/admin`. The dashboard is not linked from the navigation; the creator opens `/app/admin` directly.
-- Creator dashboard (`/app/admin`, admin only, backed by `GET /api/admin/overview`): add doctor accounts with a temporary password, reset a doctor's password, remove doctors, view and remove appointments and specialties, and upload or delete hospital gallery photos (`/api/admin/hospital-photos`).
+- Admin login uses the same login endpoint with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the admin dashboard at `http://localhost:8080/app/admin`; an **Admin** link also appears in the navigation once signed in as admin. The admin has no database row, so it cannot be used as a patient or doctor.
+- Admin dashboard (`/app/admin`, admin only, backed by `GET /api/admin/overview`) has tabs for:
+  - **Doctors:** create accounts with a temporary password, reset passwords, edit name, phone and clinic, remove doctors, and manage specialties and clinics.
+  - **Appointments:** see every appointment, change its status, delete it.
+  - **Patients:** search, edit, delete (blocked while a patient still has appointments).
+  - **Surgeries:** edit names, summaries, duration and hospital stay.
+  - **Photos:** upload or delete hospital gallery photos (`/api/admin/hospital-photos`).
+  - **Logs:** the latest WhatsApp notices and audit log (`GET /api/admin/logs`).
+  - Other endpoints: `PUT /api/admin/doctors/:id`, `PUT`/`DELETE /api/admin/patients/:id`, `PUT /api/admin/appointments/:id/status`, `DELETE /api/admin/appointments/:id`, `PUT /api/admin/surgery-types/:id`.
+- Doctor booking alerts: the doctor dashboard checks for new pending requests every 15 seconds. With **Enable sound** on, it plays a chime (use **Test sound** to check it), and **Enable pop-ups** adds a desktop notification. Alerts only work while the platform is open in a browser tab, and browsers require a click to allow sound, so the toggle starts off on every page load.
 - Doctors edit their own degrees, bio and profile photo (`PUT /api/doctors/account/:id/profile`, `POST /api/doctors/account/:id/photo`). Doctors also upload medical records (images, PDF and Word files) for their appointments.
 - Doctors set the days and times they are open in the dashboard's **Opening hours** panel (`GET`/`PUT /api/doctors/account/:id/availability`): several periods per weekday and a visit length (10 to 120 minutes). Patients only see those times, and the server rejects bookings outside them.
 - Roles:
@@ -93,7 +101,7 @@ The project is split into three folders:
 
 The stack has three services, defined in `docker-compose.yml`:
 
-- `mysql`: MySQL 8.0. On first start with an empty volume it imports `database/hospital_booking.sql`.
+- `mysql`: MySQL 8.0. On first start with an empty volume it imports `database/hospital_booking.sql`. It is published on `127.0.0.1:3307` only, so MySQL Workbench can connect with host `127.0.0.1`, port `3307`, user `root` and `MYSQL_ROOT_PASSWORD`. A separate local MySQL on port 3306 is a different database.
 - `backend`: the Express app (`backend/Dockerfile`), port 3001 inside the network only.
 - `frontend`: nginx (`frontend/Dockerfile`, `frontend/nginx.conf`). It serves the React build under `/app/` and proxies all other requests to the backend. Published on `HTTP_PORT` (default 8080).
 
