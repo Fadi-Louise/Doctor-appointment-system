@@ -1396,21 +1396,28 @@ button.btn:disabled,
 .surgery-card .btn { text-align: center; }
 .surgery-showcase { display: grid; gap: 1.5rem; }
 .surgery-showcase .surgery-grid { grid-auto-rows: 30rem; }
+.surgery-showcase .surgery-card {
+  display: grid;
+  grid-template-rows: 2rem 3rem 5.1rem 9.8rem 1fr;
+}
 .surgery-showcase .surgery-card h3 {
-  min-height: 2.5em;
+  height: 3rem;
+  min-height: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
 .surgery-showcase .surgery-card > p {
-  min-height: 5.1em;
+  height: 5.1rem;
+  min-height: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
 }
 .surgery-showcase .surgery-facts li { height: 3rem; box-sizing: border-box; overflow: hidden; }
+.surgery-showcase .surgery-card .text-link { align-self: end; }
 .surgery-showcase .surgery-facts li strong {
   display: block;
   width: 100%;
