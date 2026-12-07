@@ -125,7 +125,7 @@ export default function Booking() {
         </label>
         <label>
           {t('booking.phone')}
-          <input type="tel" name="phone_number" placeholder="+963 949273589" value={form.phone_number} onChange={update} required />
+          <input type="tel" name="phone_number" placeholder="+963 *******" value={form.phone_number} onChange={update} required />
         </label>
         <div className="form-row">
           <label>
@@ -155,12 +155,16 @@ export default function Booking() {
                   aria-pressed={time === slot}
                   onClick={() => setTime(slot)}
                 >
+                  {time === slot && <span className="slot-check" aria-hidden="true">✓</span>}
                   <span className="slot-time">{slot}</span>
                   {taken && <span className="slot-tag">{t('booking.slotTaken')}</span>}
                 </button>
               );
             })}
           </div>
+          <p className={time ? 'slot-summary chosen' : 'slot-summary'} role="status">
+            {time ? <>{t('booking.selectedTime')}: <strong>{time}</strong> ✓</> : t('booking.noTimeYet')}
+          </p>
           <div className="slot-legend">
             <span><i className="legend-dot legend-free" />{t('booking.slotFree')}</span>
             <span><i className="legend-dot legend-taken" />{t('booking.slotTaken')}</span>
