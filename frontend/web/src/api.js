@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 
 // Sends a JSON body and resolves with { ok, status, data }; the server answers JSON when asked
-export async function postJson(path, body) {
+export async function sendJson(method, path, body) {
   const response = await fetch(path, {
-    method: 'POST',
+    method,
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
   return { ok: response.ok, status: response.status, data };
+}
+
+export function postJson(path, body) {
+  return sendJson('POST', path, body);
 }
 
 // Fetches a public JSON endpoint and tracks loading and error state

@@ -3,6 +3,7 @@ const Appointment = require("../models/appointment");
 const Doctor = require("../models/doctor");
 const Patient = require("../models/patient");
 const { audit } = require('../utils/audit');
+const { wantsJson } = require('../utils/auth');
 const {
     ACTIVE_STATUSES,
     CREATABLE_STATUSES,
@@ -207,9 +208,10 @@ const createAppointment = async (req, res) => {
     }
 
     try {
-        await Appointment.sequelize.transaction((t) =>
+        const appointment = await Appointment.sequelize.transaction((t) =>
             reserveSlot(t, { doctor_id, patient_id, appointment_datetime, status, reason }));
 
+        if (wantsJson(req)) return res.status(201).json({ id: appointment.id });
         res.redirect('/api/appointments');
     }
 
@@ -267,6 +269,7 @@ const updateAppointment = async (req, res) => {
         });
 
         await audit(req, 'appointment.update', { actor: req.user, target: { type: 'appointment', id: Number(id) } });
+        if (wantsJson(req)) return res.json({ id: Number(id) });
         res.redirect('/api/appointments');
     }
 

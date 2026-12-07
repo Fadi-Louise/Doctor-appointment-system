@@ -53,7 +53,7 @@ function AppointmentTable({ headers, rows, empty }) {
 function PatientView({ data, t, lang }) {
   const rows = (list) => list.map((a) => ({
     key: a.id,
-    cells: [formatDateTime(a.appointment_datetime, lang), a.doctor ? `Dr. ${fullName(a.doctor)}` : '-', a.status, a.reason || '-'],
+    cells: [<Link to={`/appointments/${a.id}`}>{formatDateTime(a.appointment_datetime, lang)}</Link>, a.doctor ? `Dr. ${fullName(a.doctor)}` : '-', a.status, a.reason || '-'],
   }));
   const headers = [t('dash.when'), t('dash.doctor'), t('dash.status'), t('dash.reason')];
 
@@ -76,7 +76,7 @@ function PatientView({ data, t, lang }) {
 function DoctorView({ data, t, lang }) {
   const { doctor } = data;
   const patientCells = (a, withDate) => [
-    withDate ? formatDateTime(a.appointment_datetime, lang) : formatTime(a.appointment_datetime, lang),
+    <Link to={`/appointments/${a.id}`}>{withDate ? formatDateTime(a.appointment_datetime, lang) : formatTime(a.appointment_datetime, lang)}</Link>,
     fullName(a.patient),
     a.status,
     a.reason || '-',
