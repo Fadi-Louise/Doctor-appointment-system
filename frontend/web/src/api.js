@@ -34,27 +34,59 @@ export function errorText(data, fallback) {
 }
 
 // Fetches a public JSON endpoint and tracks loading and error state
-export function useApi(path) {
+export function useApi(path, { refreshIntervalMs = 0 } = {}) {
   const [state, setState] = useState({ data: null, loading: true, error: false });
 
   useEffect(() => {
     let active = true;
+    let requestInFlight = false;
     setState((current) => (current.loading && !current.error ? current : { data: null, loading: true, error: false }));
-    fetch(path, { headers: { Accept: 'application/json' } })
-      .then((response) => {
-        if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-        return response.json();
+    const load = () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      fetch(path, {
+        headers: { Accept: 'application/json' },
+        cache: refreshIntervalMs > 0 ? 'no-store' : 'default',
       })
-      .then((data) => {
-        if (active) setState({ data, loading: false, error: false });
-      })
-      .catch(() => {
-        if (active) setState({ data: null, loading: false, error: true });
-      });
+        .then((response) => {
+          if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+          return response.json();
+        })
+        .then((data) => {
+          if (active) setState({ data, loading: false, error: false });
+        })
+        .catch(() => {
+          if (active) {
+            setState((current) => (refreshIntervalMs > 0
+              ? { ...current, loading: false, error: true }
+              : { data: null, loading: false, error: true }));
+          }
+        })
+        .finally(() => {
+          requestInFlight = false;
+        });
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+
+    load();
+    if (refreshIntervalMs > 0) {
+      const interval = window.setInterval(load, refreshIntervalMs);
+      window.addEventListener('focus', refreshWhenVisible);
+      document.addEventListener('visibilitychange', refreshWhenVisible);
+      return () => {
+        active = false;
+        window.clearInterval(interval);
+        window.removeEventListener('focus', refreshWhenVisible);
+        document.removeEventListener('visibilitychange', refreshWhenVisible);
+      };
+    }
+
     return () => {
       active = false;
     };
-  }, [path]);
+  }, [path, refreshIntervalMs]);
 
   return state;
 }

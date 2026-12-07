@@ -15,10 +15,10 @@ const STEPS = ['step1', 'step2', 'step3'];
 
 export default function Home() {
   const { t, lang } = useLanguage();
-  const specialties = useApi('/api/public/specialties');
   const photos = useApi('/api/public/hospital-photos');
-  const doctors = useApi('/api/public/doctors');
-  const surgeries = useApi('/api/public/surgeries');
+  const doctors = useApi('/api/public/doctors', { refreshIntervalMs: 30000 });
+  const surgeries = useApi('/api/public/surgeries', { refreshIntervalMs: 30000 });
+  const specialties = useApi('/api/public/specialties', { refreshIntervalMs: 30000 });
   const gallery = photos.data ?? [];
   const heroPhoto = gallery[0];
   const doctorList = doctors.data ?? [];
