@@ -12,7 +12,6 @@ const { getAllDoctors,
     createDoctor,
     updateDoctor,
     deleteDoctor,
-    signUpDoctor,
     loginDoctor,
     getDoctorDashboard } = require('../services/doctor.services');
 
@@ -30,12 +29,7 @@ router.get('/name/:first_name/:last_name', getDoctorByName);
 router.get('/phone/:phone_number', getDoctorByPhoneNumber);
 router.get('/email/:email', getDoctorByEmail);
 
-// Sign up
-router.post('/signup', signUpDoctor);
-router.get('/signup', (req, res) => {
-    res.render('signupDoctor');
-}); // rendering view
-
+// Doctor accounts are created by the creator/admin, so there is no public signup
 // Login
 router.post('/login', loginDoctor);
 router.get('/login', (req, res) => {

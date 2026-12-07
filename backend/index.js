@@ -39,7 +39,28 @@ app.use(express.static(path.join(__dirname, '..', 'frontend', 'public')));
 
 // Rate limits on login, signup and guest booking submissions
 app.post(['/api/patients/login', '/api/doctors/login'], loginLimiter);
-app.post(['/api/patients/signup', '/api/doctors/signup', '/book/:slug'], submitLimiter);
+app.post(['/api/patients/signup', '/book/:slug'], submitLimiter);
+
+// Current user (if signed in) for the shared nav
+const { readToken, verifyToken } = require("./utils/auth");
+app.use((req, res, next) => {
+    res.locals.user = null;
+    const token = readToken(req);
+    if (token) {
+        try {
+            res.locals.user = verifyToken(token);
+        } catch (error) {
+            // Expired or invalid token: treat as signed out
+        }
+    }
+    next();
+});
+
+// Sign out clears the session cookie
+app.post('/logout', (req, res) => {
+    res.clearCookie('access_token', { path: '/' });
+    res.redirect('/index');
+});
 
 // Setting view engine
 app.set('view engine', 'ejs');
@@ -54,6 +75,7 @@ const doctor_specialties = require("./routes/doctor_specialties.route");
 const appointments = require("./routes/appointment.route");
 const reviews = require("./routes/review.route");
 const bookings = require("./routes/booking.route");
+const admin = require("./routes/admin.route");
 
 // API routes
 app.use('/api/patients', patients);
@@ -66,6 +88,9 @@ app.use("/api/reviews", reviews);
 
 // Public booking pages
 app.use('/book', bookings);
+
+// Creator dashboard (admin only)
+app.use('/admin', admin);
 
 // Rendered views routes
 app.get('/index', (req, res) => {

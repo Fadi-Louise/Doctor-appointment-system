@@ -260,7 +260,7 @@ const loginPatient = async (req, res) => {
     if (await verifyAdminCredentials(email, password)) {
       startSession(res, { role: 'admin', email });
       await audit(req, 'admin.login', { actor: { role: 'admin' } });
-      return res.redirect('/api/patients/');
+      return res.redirect('/admin');
     }
 
     const patient = await Patient.findOne({ where: { email } });

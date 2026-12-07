@@ -9,7 +9,7 @@ const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
     // Create a doctor
   const createDoctor = async (req, res) => {
-  const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id } = req.body;
+  const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id, specialty } = req.body;
 
   try {
 
@@ -30,8 +30,14 @@ const { audit } = require('../utils/audit');
       password,
       clinic_address_id,
     });
-    // res.status(201).json(createdDoctor);
-    res.redirect('/api/doctors');
+
+    if (specialty) {
+      const [selectedSpecialty] = await Specialty.findOrCreate({ where: { name: specialty.trim() } });
+      await DoctorSpecialty.create({ doctor_id: createdDoctor.id, specialty_id: selectedSpecialty.id });
+    }
+
+    res.redirect('/admin?notice=' + encodeURIComponent('Doctor account created'));
+
   } catch (error) {
     console.error(error);
     if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
@@ -149,51 +155,6 @@ const updateDoctor = async (req, res) => {
   }
 };
 
-// doctor sign up
-const signUpDoctor = async (req, res) => {
-  const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id, specialty} = req.body;
-  // console.log(req.body);
-  try {
-    // Check if the address exists
-    const existingAddress = await Address.findByPk(clinic_address_id);
-    if (!existingAddress) {
-      return res.status(400).json({ error: 'Address not found' });
-    }
-
-    // Associate the doctor with specialties
-    if (!specialty) {
-      return res.status(400).json({ error: 'Specialty not found' });
-    }
-
-    // Create the doctor
-    const createdDoctor = await Doctor.create({
-      first_name,
-      last_name,
-      email,
-      phone_number,
-      date_of_birth,
-      password,
-      clinic_address_id,
-    });
-
-    // Create the specialty if it does not exist yet
-    const [selectedSpecialty] = await Specialty.findOrCreate({ where: { name: specialty } });
-
-    // Create the doctor_specialty
-    await DoctorSpecialty.create({doctor_id: createdDoctor.id, specialty_id: selectedSpecialty.id});
-
-    startSession(res, { id: createdDoctor.id, role: 'doctor' });
-
-    // res.status(201).json(createdDoctor);
-    const appointments = await Appointment.findAll({where: {doctor_id: createdDoctor.id}});
-    const patients = await Patient.findAll({where: {id: appointments.map(appointment => appointment.patient_id)}});
-    res.render('appointmentsForDr', {appointments: appointments, patients: patients, doctor: createdDoctor});
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-};
-
 // Login doctor
 const loginDoctor = async (req, res) => {
   const { email, password } = req.body;
@@ -203,7 +164,7 @@ const loginDoctor = async (req, res) => {
     if (await verifyAdminCredentials(email, password)) {
       startSession(res, { role: 'admin', email });
       await audit(req, 'admin.login', { actor: { role: 'admin' } });
-      return res.redirect('/api/patients/');
+      return res.redirect('/admin');
     }
 
     const doctor = await Doctor.findOne({ where: { email } });
@@ -308,7 +269,6 @@ module.exports = {
   createDoctor,
   updateDoctor,
   deleteDoctor,
-  signUpDoctor,
   loginDoctor,
   getDoctorDashboard,
 };

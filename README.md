@@ -52,10 +52,11 @@ To use this API:
 
 ## Authentication and Access Control
 
-- Signup and login (`/api/patients/signup`, `/api/patients/login`, `/api/doctors/signup`, `/api/doctors/login`) set an httpOnly `access_token` cookie. API clients can instead send `Authorization: Bearer <token>`.
-- Admin login uses the same login endpoints with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`.
+- Patient signup and login (`/api/patients/signup`, `/api/patients/login`) and doctor login (`/api/doctors/login`) set an httpOnly `access_token` cookie. Doctors cannot sign up; their accounts are created by the creator. API clients can instead send `Authorization: Bearer <token>`.
+- Admin login uses the same login endpoints with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/admin`.
+- Creator dashboard (`/admin`, admin only): add doctor accounts with a temporary password, reset a doctor's password, remove doctors, and view and remove patients, appointments and specialties.
 - Roles:
-  - **Public:** doctor and patient signup and login, doctor directory and search, specialties, addresses, and reviews by doctor.
+  - **Public:** patient signup and login, doctor login, doctor directory and search, specialties, addresses, and reviews by doctor.
   - **Owner or admin:** a patient's or doctor's own account, and appointments or reviews for that user.
   - **Admin only:** listing all patients, creating patients or doctors, deleting doctors, specialty, address, and doctor-specialty changes, and appointment deletes.
 - Unauthenticated requests get `401`. Requests from the wrong role or a non-owner get `403`.
@@ -69,7 +70,7 @@ To use this API:
 
 - User-facing pages use Bootstrap 5.3.2 through the shared `backend/views/partials/head.ejs` and `foot.ejs`. Pass `title` to the head partial to set the page title.
 - Shared styles are in `frontend/public/styles/custom.css`. Shared behavior is in `frontend/public/scripts/app.js`: while a form submits, its submit button is disabled and shows "Please wait...". Add `data-no-loading` to a form to opt out.
-- Pages converted: doctor dashboard, patient dashboard, public booking and confirmation, QR verification, and the doctor and patient appointment lists. The appointment lists show an empty state when there are no appointments.
+- Pages converted: home, patient and doctor login, creator dashboard, doctor dashboard, patient dashboard, public booking and confirmation, QR verification, and the doctor and patient appointment lists. Tables turn into cards on mobile. The appointment lists show an empty state when there are no appointments.
 - Admin and CRUD pages (`create*`, `update*`, `detail*`, `header.ejs`, `menu.ejs`) are unchanged and still use Bootstrap 4.
 
 ## Testing
@@ -179,7 +180,7 @@ Access levels: "admin" means an admin session or token. "owner" means the patien
 - Retrieve Doctor by Phone Number: `GET /api/doctors/phone/:phone_number` (public)
 - Retrieve Doctor by Email: `GET /api/doctors/email/:email` (public)
 - Create a New Doctor: `POST /api/doctors/create` (admin, DoctorValidator)
-- Sign Up: `POST /api/doctors/signup` (public, DoctorValidator; requires `clinic_address_id` and `specialty`)
+- Doctor accounts are created only by the creator in the dashboard: `POST /admin/doctors` (admin, DoctorValidator; requires `clinic_address_id`, optional `specialty`). There is no public doctor signup.
 - Login: `POST /api/doctors/login` (redirects to the doctor dashboard on success)
 - Booking QR: `GET /api/doctors/booking-qr/:id` (owner doctor or admin). Returns a PNG of the `/book/:slug` link to print or share. Add `?format=svg` for SVG.
 - Doctor Dashboard: `GET /api/doctors/dashboard/:id` (owner doctor or admin). Shows today's counts (pending, scheduled, completed, excluding canceled), today's appointments, and the next 20 upcoming pending or scheduled appointments, with Update and Send WhatsApp links.
