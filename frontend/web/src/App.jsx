@@ -4,6 +4,7 @@ import Home from './pages/Home.jsx';
 import Doctors from './pages/Doctors.jsx';
 import Booking from './pages/Booking.jsx';
 import Login from './pages/Login.jsx';
+import Dashboard from './pages/Dashboard.jsx';
 
 export default function App() {
   const { t, lang, toggleLang } = useLanguage();
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/doctors" element={<Doctors />} />
           <Route path="/book/:slug" element={<Booking />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/dashboard" element={<Dashboard />} />
         </Routes>
       </main>
 

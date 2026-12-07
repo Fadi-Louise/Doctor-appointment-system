@@ -4,7 +4,7 @@ const Specialty = require("../models/specialty");
 const DoctorSpecialty = require("../models/doctor_specialties");
 const Appointment = require("../models/appointment");
 const Patient = require("../models/patient");
-const { finishSession, verifyAdminCredentials } = require("../utils/auth");
+const { finishSession, verifyAdminCredentials, wantsJson } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
     // Create a doctor
@@ -250,6 +250,22 @@ const getDoctorDashboard = async (req, res) => {
       scheduled: appointments.filter(a => a.status === 'scheduled').length,
       completed: appointments.filter(a => a.status === 'completed').length,
     };
+
+    if (wantsJson(req)) {
+      const toRow = (a) => ({
+        id: a.id,
+        appointment_datetime: a.appointment_datetime,
+        status: a.status,
+        reason: a.reason,
+        patient: a.Patient ? { id: a.Patient.id, first_name: a.Patient.first_name, last_name: a.Patient.last_name } : null,
+      });
+      return res.json({
+        doctor: { id: doctor.id, first_name: doctor.first_name, last_name: doctor.last_name, slug: doctor.slug },
+        stats,
+        todayAppointments: todayAppointments.map(toRow),
+        upcoming: upcoming.map(toRow),
+      });
+    }
 
     res.render('doctorDashboard', { doctor, stats, todayAppointments, upcoming });
   } catch (error) {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { postJson } from '../api.js';
 
@@ -9,6 +10,7 @@ const ENDPOINTS = {
 
 export default function Login() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [role, setRole] = useState('patient');
   const [form, setForm] = useState({ email: '', password: '' });
   const [status, setStatus] = useState({ submitting: false, error: false });
@@ -20,8 +22,7 @@ export default function Login() {
     setStatus({ submitting: true, error: false });
     const response = await postJson(ENDPOINTS[role], form);
     if (response.ok && response.data.redirect) {
-      // Dashboards are still server-rendered, so the browser follows the redirect
-      window.location.assign(response.data.redirect);
+      navigate('/dashboard');
       return;
     }
     setStatus({ submitting: false, error: true });
