@@ -27,16 +27,20 @@ const sendImage = (res, folder, storedName) => {
 router.get('/doctors', async (req, res, next) => {
     try {
         const doctors = await Doctor.findAll({
-            attributes: ['id', 'first_name', 'last_name', 'slug', 'degrees', 'bio', 'photo_name'],
+            attributes: ['id', 'first_name', 'last_name', 'first_name_ar', 'last_name_ar', 'slug', 'degrees', 'degrees_ar', 'bio', 'bio_ar', 'photo_name'],
             order: [['last_name', 'ASC']],
         });
         res.json(doctors.map((d) => ({
             id: d.id,
             first_name: d.first_name,
             last_name: d.last_name,
+            first_name_ar: d.first_name_ar,
+            last_name_ar: d.last_name_ar,
             slug: d.slug,
             degrees: d.degrees,
+            degrees_ar: d.degrees_ar,
             bio: d.bio,
+            bio_ar: d.bio_ar,
             photo_url: photoUrlFor(d),
         })));
     } catch (error) {
@@ -83,7 +87,7 @@ router.get('/hospital-photos/:id/file', async (req, res, next) => {
 router.get('/specialties', async (req, res, next) => {
     try {
         const specialties = await Specialty.findAll({
-            attributes: ['id', 'name'],
+            attributes: ['id', 'name', 'name_ar'],
             order: [['name', 'ASC']],
         });
         res.json(specialties);
@@ -98,18 +102,28 @@ router.get('/surgeries', async (req, res, next) => {
         const [surgeries, links, doctors] = await Promise.all([
             SurgeryType.findAll({ include: [Specialty], order: [['specialty_id', 'ASC'], ['id', 'ASC']] }),
             DoctorSpecialty.findAll({ attributes: ['doctor_id', 'specialty_id'] }),
-            Doctor.findAll({ attributes: ['id', 'first_name', 'last_name', 'slug', 'degrees', 'photo_name'] }),
+            Doctor.findAll({ attributes: ['id', 'first_name', 'last_name', 'first_name_ar', 'last_name_ar', 'slug', 'degrees', 'degrees_ar', 'photo_name'] }),
         ]);
         const doctorById = new Map(doctors.map((d) => [d.id, d]));
         res.json(surgeries.map((s) => ({
             ...s.get({ plain: true }),
             Specialty: undefined,
             specialty: s.Specialty?.name ?? null,
+            specialty_ar: s.Specialty?.name_ar ?? null,
             doctors: links
                 .filter((link) => link.specialty_id === s.specialty_id && doctorById.has(link.doctor_id))
                 .map((link) => {
                     const d = doctorById.get(link.doctor_id);
-                    return { slug: d.slug, first_name: d.first_name, last_name: d.last_name, degrees: d.degrees, photo_url: photoUrlFor(d) };
+                    return {
+                        slug: d.slug,
+                        first_name: d.first_name,
+                        last_name: d.last_name,
+                        first_name_ar: d.first_name_ar,
+                        last_name_ar: d.last_name_ar,
+                        degrees: d.degrees,
+                        degrees_ar: d.degrees_ar,
+                        photo_url: photoUrlFor(d),
+                    };
                 }),
         })));
     } catch (error) {

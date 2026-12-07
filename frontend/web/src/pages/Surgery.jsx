@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { useApi } from '../api.js';
+import { doctorName } from '../components/DoctorAvatar.jsx';
 
 // Picks the Arabic or English version of a catalog field
 export const localized = (item, field, lang) => item[`${field}_${lang === 'ar' ? 'ar' : 'en'}`] ?? item[`${field}_en`];
@@ -29,6 +30,10 @@ export default function Surgery() {
   const surgeries = useApi('/api/public/surgeries');
   const list = surgeries.data ?? [];
   const groups = [...new Set(list.map((item) => item.specialty))];
+  const groupLabel = (group) => {
+    const sample = list.find((item) => item.specialty === group);
+    return lang === 'ar' && sample?.specialty_ar ? sample.specialty_ar : group;
+  };
 
   return (
     <section className="container section">
@@ -43,7 +48,7 @@ export default function Surgery() {
 
       {groups.map((group) => (
         <div key={group} className="surgery-group">
-          <h2 className="section-title">{group}</h2>
+          <h2 className="section-title">{groupLabel(group)}</h2>
           <div className="surgery-grid">
             {list.filter((item) => item.specialty === group).map((surgery) => (
               <article key={surgery.slug} className="card surgery-card">
@@ -64,7 +69,7 @@ export default function Surgery() {
                       {surgery.doctors.map((d, i) => (
                         <span key={d.id ?? i}>
                           {i > 0 && '، '}
-                          <bdi>{`${lang === 'ar' ? 'د. ' : 'Dr. '}${d.first_name} ${d.last_name}`}</bdi>
+                          <bdi>{doctorName(d, lang)}</bdi>
                         </span>
                       ))}
                     </>

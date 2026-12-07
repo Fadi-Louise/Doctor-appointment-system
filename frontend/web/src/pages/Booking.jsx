@@ -4,6 +4,7 @@ import { useLanguage } from '../i18n.jsx';
 import { errorText, postJson, useApi } from '../api.js';
 import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
 import { formatDateTime } from '../format.js';
+import { arabicOr } from '../localize.js';
 import SlotPicker, { todayString } from '../components/SlotPicker.jsx';
 import PatientFields, { EMPTY_PATIENT } from '../components/PatientFields.jsx';
 
@@ -45,8 +46,8 @@ export default function Booking() {
     return <section className="container section"><p className="alert" role="alert">{t('booking.notFound')}</p></section>;
   }
 
-  const { first_name, last_name } = doctor.data.doctor;
-  const doctorInfo = { first_name, last_name, ...profile };
+  const { first_name, last_name, first_name_ar, last_name_ar } = doctor.data.doctor;
+  const doctorInfo = { first_name, last_name, first_name_ar, last_name_ar, ...profile };
   const doctorLabel = doctorName(doctorInfo, lang);
 
   if (status.result) {
@@ -74,8 +75,8 @@ export default function Booking() {
         <DoctorAvatar doctor={doctorInfo} src={profile?.photo_url} size="xl" />
         <div className="doctor-header-body">
           <h1>{doctorLabel}</h1>
-          {profile?.degrees && <p className="doctor-degrees">{profile.degrees}</p>}
-          {profile?.bio && <p className="doctor-bio" dir="auto">{profile.bio}</p>}
+          {profile?.degrees && <p className="doctor-degrees">{arabicOr(profile, 'degrees', lang)}</p>}
+          {profile?.bio && <p className="doctor-bio" dir="auto">{arabicOr(profile, 'bio', lang)}</p>}
         </div>
       </div>
 

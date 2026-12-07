@@ -3,6 +3,7 @@ import { useLanguage } from '../i18n.jsx';
 import { formatDateTime } from '../format.js';
 import { sendJson } from '../api.js';
 import { localized } from './Surgery.jsx';
+import { personName } from '../localize.js';
 
 const STATUSES = ['pending', 'scheduled', 'canceled', 'completed'];
 const fullName = (person) => (person ? `${person.first_name} ${person.last_name}` : '-');
@@ -42,7 +43,7 @@ export function AppointmentsPanel({ appointments, run }) {
           key: a.id,
           cells: [
             formatDateTime(a.appointment_datetime, lang),
-            fullName(a.Doctor),
+            personName(a.Doctor, lang),
             <div className="patient-cell"><strong>{fullName(a.Patient)}</strong>{a.Patient?.phone_number && <small dir="ltr">{a.Patient.phone_number}</small>}</div>,
             a.type === 'surgery' && a.SurgeryType
               ? <span className="badge badge-surgery">{localized(a.SurgeryType, 'name', lang)}</span>

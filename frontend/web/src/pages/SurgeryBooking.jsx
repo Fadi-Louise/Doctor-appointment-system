@@ -6,6 +6,7 @@ import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
 import SlotPicker, { todayString } from '../components/SlotPicker.jsx';
 import PatientFields, { EMPTY_PATIENT } from '../components/PatientFields.jsx';
 import { formatDateTime } from '../format.js';
+import { arabicOr } from '../localize.js';
 import { SurgeryFacts, localized } from './Surgery.jsx';
 
 export default function SurgeryBooking() {
@@ -110,7 +111,7 @@ export default function SurgeryBooking() {
               <DoctorAvatar doctor={doctor} src={doctor.photo_url} size="md" />
               <span>
                 <strong>{doctorName(doctor, lang)}</strong>
-                {doctor.degrees && <small>{doctor.degrees}</small>}
+                {doctor.degrees && <small>{arabicOr(doctor, 'degrees', lang)}</small>}
               </span>
             </label>
           ))}

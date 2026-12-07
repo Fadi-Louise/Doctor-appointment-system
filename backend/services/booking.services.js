@@ -48,7 +48,7 @@ const checkSurgery = async (doctorId, surgeryTypeId, t) => {
 
 const getBookingForm = async (req, res) => {
     try {
-        const doctor = await Doctor.findOne({ where: { slug: req.params.slug }, attributes: ['id', 'first_name', 'last_name', 'slug'] });
+        const doctor = await Doctor.findOne({ where: { slug: req.params.slug }, attributes: ['id', 'first_name', 'last_name', 'first_name_ar', 'last_name_ar', 'slug'] });
         return doctor
             ? res.json({ doctor })
             : res.status(404).json({ error: 'Doctor not found' });
@@ -61,7 +61,7 @@ const getBookingForm = async (req, res) => {
 const submitBooking = async (req, res) => {
     let doctor = null;
     try {
-        doctor = await Doctor.findOne({ where: { slug: req.params.slug }, attributes: ['id', 'first_name', 'last_name', 'slug'] });
+        doctor = await Doctor.findOne({ where: { slug: req.params.slug }, attributes: ['id', 'first_name', 'last_name', 'first_name_ar', 'last_name_ar', 'slug'] });
         if (!doctor) return res.status(404).json({ error: 'Doctor not found' });
 
         const errors = validationResult(req);

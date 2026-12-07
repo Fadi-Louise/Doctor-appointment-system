@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { errorText, sendJson } from '../api.js';
+import { personName, specialtyName } from '../localize.js';
 import HospitalPhotosPanel from './HospitalPhotosPanel.jsx';
 import { AppointmentsPanel, LogsPanel, PatientsAdminPanel, SurgeriesAdminPanel } from './AdminPanels.jsx';
 
@@ -10,16 +11,19 @@ const ADMIN_TABS = ['doctors', 'appointments', 'patients', 'surgeries', 'photos'
 const EMPTY_DOCTOR = {
   first_name: '',
   last_name: '',
+  first_name_ar: '',
+  last_name_ar: '',
   email: '',
   phone_number: '',
   date_of_birth: '',
   password: '',
   clinic_address_id: '',
   specialty: '',
+  specialty_ar: '',
 };
 
 export default function Admin() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [state, setState] = useState({ data: null, loading: true, denied: false, error: false });
   const [notice, setNotice] = useState(null);
   const [tab, setTab] = useState('doctors');
@@ -104,7 +108,7 @@ export default function Admin() {
             <div className="card">
               <SpecialtyManager
                 specialties={specialties}
-                onAdd={(name) => run('POST', '/api/specialties/create/', { name }, 'admin.specialtyAdded')}
+                onAdd={(name, name_ar) => run('POST', '/api/specialties/create/', { name, name_ar }, 'admin.specialtyAdded')}
                 onRemove={(item) => {
                   if (!window.confirm(t('admin.confirmRemoveSpecialty'))) return;
                   run('DELETE', `/api/specialties/id/${item.id}`, undefined, 'admin.specialtyRemoved');
@@ -171,12 +175,16 @@ function StatCard({ label, value }) {
 }
 
 function SpecialtyManager({ specialties, onAdd, onRemove }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [name, setName] = useState('');
+  const [nameAr, setNameAr] = useState('');
 
   const submit = async (event) => {
     event.preventDefault();
-    if (await onAdd(name.trim())) setName('');
+    if (await onAdd(name.trim(), nameAr.trim())) {
+      setName('');
+      setNameAr('');
+    }
   };
 
   return (
@@ -186,8 +194,8 @@ function SpecialtyManager({ specialties, onAdd, onRemove }) {
         <ul className="chip-list">
           {specialties.map((item) => (
             <li key={item.id}>
-              {item.name}{' '}
-              <button type="button" className="chip-remove" aria-label={`${t('admin.remove')} ${item.name}`} onClick={() => onRemove(item)}>×</button>
+              {specialtyName(item, lang)}{' '}
+              <button type="button" className="chip-remove" aria-label={`${t('admin.remove')} ${specialtyName(item, lang)}`} onClick={() => onRemove(item)}>×</button>
             </li>
           ))}
         </ul>
@@ -201,6 +209,13 @@ function SpecialtyManager({ specialties, onAdd, onRemove }) {
           minLength={3}
           pattern="[a-zA-Z][a-zA-Z \-]*"
           required
+        />
+        <input
+          dir="rtl"
+          aria-label={t('admin.specialtyNameAr')}
+          placeholder={t('admin.specialtyNameAr')}
+          value={nameAr}
+          onChange={(event) => setNameAr(event.target.value)}
         />
         <button type="submit" className="btn btn-sm btn-secondary">{t('admin.addSpecialty')}</button>
       </form>
@@ -236,6 +251,16 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
         <label>
           {t('admin.lastName')}
           <input name="last_name" value={form.last_name} onChange={update} minLength={3} required />
+        </label>
+      </div>
+      <div className="form-row">
+        <label>
+          {t('admin.firstNameAr')}
+          <input name="first_name_ar" dir="rtl" value={form.first_name_ar} onChange={update} />
+        </label>
+        <label>
+          {t('admin.lastNameAr')}
+          <input name="last_name_ar" dir="rtl" value={form.last_name_ar} onChange={update} />
         </label>
       </div>
       <div className="form-row">
@@ -276,6 +301,12 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
           </datalist>
         </label>
       </div>
+      <div className="form-row">
+        <label>
+          {t('admin.specialtyAr')}
+          <input name="specialty_ar" dir="rtl" value={form.specialty_ar} onChange={update} />
+        </label>
+      </div>
       <button type="submit" className="btn btn-primary" disabled={submitting}>
         {submitting ? t('admin.creating') : t('admin.create')}
       </button>
@@ -284,7 +315,7 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
 }
 
 function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [password, setPassword] = useState('');
   const [edit, setEdit] = useState(null);
   const clinic = doctor.Address ? [doctor.Address.street_address, doctor.Address.city].filter(Boolean).join(', ') : '';
@@ -307,6 +338,8 @@ function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
           <form className="admin-edit-row" onSubmit={submitEdit}>
             <input name="first_name" aria-label={t('admin.firstName')} value={edit.first_name} onChange={update} required />
             <input name="last_name" aria-label={t('admin.lastName')} value={edit.last_name} onChange={update} required />
+            <input name="first_name_ar" dir="rtl" aria-label={t('admin.firstNameAr')} placeholder={t('admin.firstNameAr')} value={edit.first_name_ar} onChange={update} />
+            <input name="last_name_ar" dir="rtl" aria-label={t('admin.lastNameAr')} placeholder={t('admin.lastNameAr')} value={edit.last_name_ar} onChange={update} />
             <input name="phone_number" aria-label={t('admin.phone')} value={edit.phone_number} onChange={update} dir="ltr" placeholder="+963 949273589" pattern="\+[1-9][\d\s-]{7,20}" required />
             <select name="clinic_address_id" aria-label={t('admin.clinic')} value={edit.clinic_address_id} onChange={update} required>
               {addresses.map((item) => (
@@ -323,7 +356,7 @@ function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
 
   return (
     <tr>
-      <td>{doctor.first_name} {doctor.last_name}</td>
+      <td>{personName(doctor, lang)}</td>
       <td>{doctor.email}</td>
       <td>{clinic}</td>
       <td className="admin-actions">
@@ -343,7 +376,14 @@ function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
         <button
           type="button"
           className="btn btn-sm btn-secondary"
-          onClick={() => setEdit({ first_name: doctor.first_name, last_name: doctor.last_name, phone_number: doctor.phone_number || '', clinic_address_id: doctor.clinic_address_id })}
+          onClick={() => setEdit({
+            first_name: doctor.first_name,
+            last_name: doctor.last_name,
+            first_name_ar: doctor.first_name_ar || '',
+            last_name_ar: doctor.last_name_ar || '',
+            phone_number: doctor.phone_number || '',
+            clinic_address_id: doctor.clinic_address_id,
+          })}
         >
           {t('admin.edit')}
         </button>

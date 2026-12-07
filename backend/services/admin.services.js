@@ -29,7 +29,7 @@ const loadOverview = async () => {
       order: [['appointment_datetime', 'DESC']],
       limit: 200,
       include: [
-        { model: Doctor, attributes: ['id', 'first_name', 'last_name'] },
+        { model: Doctor, attributes: ['id', 'first_name', 'last_name', 'first_name_ar', 'last_name_ar'] },
         { model: Patient, attributes: ['id', 'first_name', 'last_name', 'phone_number'] },
         { model: SurgeryType, attributes: ['id', 'name_en', 'name_ar'] },
       ],
@@ -139,6 +139,10 @@ const updateDoctorJson = async (req, res) => {
     const doctor = await Doctor.findByPk(req.params.id);
     if (!doctor) return res.status(404).json({ error: 'Doctor not found' });
     const changes = pick(req.body, ['first_name', 'last_name', 'phone_number']);
+    // Arabic names are optional, so an empty value clears them
+    for (const key of ['first_name_ar', 'last_name_ar']) {
+      if (typeof req.body[key] === 'string') changes[key] = req.body[key].trim().slice(0, 200) || null;
+    }
     if (changes.phone_number && !PHONE_PATTERN.test(changes.phone_number)) return invalid(res, 'Phone number must look like +963 xxxxxxxxx');
     if (req.body.clinic_address_id) {
       if (!(await Address.findByPk(req.body.clinic_address_id))) return invalid(res, 'Address not found');

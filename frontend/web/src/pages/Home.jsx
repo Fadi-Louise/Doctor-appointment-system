@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { useApi } from '../api.js';
 import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
+import { arabicOr, specialtyName } from '../localize.js';
 import { SurgeryFacts, localized } from './Surgery.jsx';
 
 const FEATURES = [
@@ -73,7 +74,7 @@ export default function Home() {
               <article key={doctor.id} className="card doctor-card">
                 <DoctorAvatar doctor={doctor} src={doctor.photo_url} size="lg" />
                 <h3>{doctorName(doctor, lang)}</h3>
-                {doctor.degrees && <p className="doctor-degrees">{doctor.degrees}</p>}
+                {doctor.degrees && <p className="doctor-degrees">{arabicOr(doctor, 'degrees', lang)}</p>}
                 <Link to={`/book/${encodeURIComponent(doctor.slug)}`} className="btn btn-primary doctor-card-action">
                   {t('doctors.book')}
                 </Link>
@@ -136,7 +137,7 @@ export default function Home() {
         {specialtyList.length > 0 && (
           <ul className="specialty-grid">
             {specialtyList.map((item) => (
-              <li key={item.id} className="card specialty-card">{item.name}</li>
+              <li key={item.id} className="card specialty-card">{specialtyName(item, lang)}</li>
             ))}
           </ul>
         )}

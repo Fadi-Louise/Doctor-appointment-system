@@ -13,6 +13,11 @@ const Specialty = db.define('Specialty', {
         type: DataTypes.STRING(255),
         allowNull: false,
     },
+
+    name_ar:{
+        type: DataTypes.STRING(255),
+        allowNull: true,
+    },
 }, {
     tableName: 'specialties',
     timestamps: false

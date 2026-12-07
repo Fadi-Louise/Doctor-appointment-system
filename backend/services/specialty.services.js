@@ -46,13 +46,14 @@ const getSpecialtyByName = async (req, res) => {
 
 const createSpecialty = async (req, res) => {
     const name = req.body.name.trim();
+    const name_ar = typeof req.body.name_ar === 'string' && req.body.name_ar.trim() ? req.body.name_ar.trim().slice(0, 255) : null;
 
     try {
         const existing = await Specialty.findOne({ where: { name } });
         if (existing) {
             return res.status(409).json({ error: 'Specialty already exists' });
         }
-        const createdSpecialty = await Specialty.create({ name });
+        const createdSpecialty = await Specialty.create({ name, name_ar });
         res.status(201).json(createdSpecialty.toJSON());
     }
     catch (error) {
@@ -68,6 +69,7 @@ const updateSpecialty = async (req, res) => {
         const updatedSpecialty = await Specialty.findByPk(id);
         if (updatedSpecialty) {
             updatedSpecialty.name = name;
+            if (typeof req.body.name_ar === 'string') updatedSpecialty.name_ar = req.body.name_ar.trim().slice(0, 255) || null;
             await updatedSpecialty.save();
             res.status(200).json(updatedSpecialty.toJSON());
         }

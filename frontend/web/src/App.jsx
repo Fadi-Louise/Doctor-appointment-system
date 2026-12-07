@@ -11,6 +11,7 @@ import Admin from './pages/Admin.jsx';
 import Verify from './pages/Verify.jsx';
 import Surgery from './pages/Surgery.jsx';
 import SurgeryBooking from './pages/SurgeryBooking.jsx';
+import { NotificationBar, NotificationBell, NotificationProvider } from './components/Notifications.jsx';
 
 // Reads the signed-in role from the session cookie; null when nobody is signed in
 function useSessionRole(pathname) {
@@ -67,6 +68,7 @@ export default function App() {
   };
 
   return (
+    <NotificationProvider role={role}>
     <div className="site">
       <header className="site-header">
         <div className="container nav-bar">
@@ -80,6 +82,7 @@ export default function App() {
             <NavLink to="/surgery">{t('nav.surgery')}</NavLink>
             {role === 'doctor' && <NavLink to="/dashboard">{t('nav.dashboard')}</NavLink>}
             {role === 'admin' && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
+            <NotificationBell />
             {role ? (
               <button type="button" className="btn btn-secondary btn-sm" onClick={logout}>{t('nav.logout')}</button>
             ) : (
@@ -89,7 +92,7 @@ export default function App() {
           </nav>
         </div>
       </header>
-
+      <NotificationBar />
       <main className="site-main">
         <Routes>
           <Route path="/" element={<Home />} />
@@ -112,5 +115,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+    </NotificationProvider>
   );
 }

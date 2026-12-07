@@ -14,9 +14,11 @@ const DOCTOR_PHOTO_FOLDER = 'doctor-photos';
 
 // Public URL for a doctor's photo, or null when none was uploaded
 const photoUrlFor = (doctor) => (doctor.photo_name ? `/api/public/doctors/${doctor.slug}/photo` : null);
+const optionalText = (value, max) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null);
+
 // Creates a doctor and optional specialty; returns null when the clinic address does not exist
 const createDoctorRecord = async (body) => {
-  const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id, specialty } = body;
+  const { first_name, last_name, email, phone_number, date_of_birth, password, clinic_address_id, specialty, specialty_ar } = body;
 
   const existingAddress = await Address.findByPk(clinic_address_id);
   if (!existingAddress) return null;
@@ -24,6 +26,8 @@ const createDoctorRecord = async (body) => {
   const createdDoctor = await Doctor.create({
     first_name,
     last_name,
+    first_name_ar: optionalText(body.first_name_ar, 200),
+    last_name_ar: optionalText(body.last_name_ar, 200),
     email,
     phone_number,
     date_of_birth,
@@ -32,7 +36,10 @@ const createDoctorRecord = async (body) => {
   });
 
   if (specialty) {
-    const [selectedSpecialty] = await Specialty.findOrCreate({ where: { name: specialty.trim() } });
+    const [selectedSpecialty] = await Specialty.findOrCreate({
+      where: { name: specialty.trim() },
+      defaults: { name_ar: optionalText(specialty_ar, 255) },
+    });
     await DoctorSpecialty.create({ doctor_id: createdDoctor.id, specialty_id: selectedSpecialty.id });
   }
 
@@ -172,9 +179,18 @@ const updateDoctorProfile = async (req, res) => {
     const clean = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
     doctor.degrees = clean(req.body.degrees);
     doctor.bio = clean(req.body.bio);
+    doctor.degrees_ar = clean(req.body.degrees_ar);
+    doctor.bio_ar = clean(req.body.bio_ar);
     await doctor.save();
 
-    res.json({ id: doctor.id, degrees: doctor.degrees, bio: doctor.bio, photo_url: photoUrlFor(doctor) });
+    res.json({
+      id: doctor.id,
+      degrees: doctor.degrees,
+      bio: doctor.bio,
+      degrees_ar: doctor.degrees_ar,
+      bio_ar: doctor.bio_ar,
+      photo_url: photoUrlFor(doctor),
+    });
   } catch (error) {
     console.error(error);
     if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
@@ -318,7 +334,14 @@ const getDoctorDashboard = async (req, res) => {
       patient: a.Patient ? { id: a.Patient.id, first_name: a.Patient.first_name, last_name: a.Patient.last_name, phone_number: a.Patient.phone_number } : null,
     });
     res.json({
-      doctor: { id: doctor.id, first_name: doctor.first_name, last_name: doctor.last_name, slug: doctor.slug },
+      doctor: {
+        id: doctor.id,
+        first_name: doctor.first_name,
+        last_name: doctor.last_name,
+        first_name_ar: doctor.first_name_ar,
+        last_name_ar: doctor.last_name_ar,
+        slug: doctor.slug,
+      },
       stats,
       pendingRequests: appointments.filter(a => a.status === 'pending').map(toRow),
       todayAppointments: todayAppointments.map(toRow),

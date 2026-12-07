@@ -23,6 +23,27 @@ const Doctor = db.define('Doctor', {
     allowNull: false,
   },
 
+  // Optional Arabic versions shown when the site language is Arabic
+  first_name_ar: {
+    type: DataTypes.STRING(200),
+    allowNull: true,
+  },
+
+  last_name_ar: {
+    type: DataTypes.STRING(200),
+    allowNull: true,
+  },
+
+  degrees_ar: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
+
+  bio_ar: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+
   email: {
     type: DataTypes.STRING(150),
     allowNull: false,

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { formatDateTime } from '../format.js';
+import { personName } from '../localize.js';
 
 export default function Verify() {
   const { token } = useParams();
@@ -43,7 +44,7 @@ export default function Verify() {
   }
 
   const { appointment, doctor, patient } = state.data;
-  const name = (person) => (person ? `${person.first_name} ${person.last_name}` : '-');
+  const name = (person) => (person ? personName(person, lang) : '-');
 
   return (
     <section className="container section narrow">

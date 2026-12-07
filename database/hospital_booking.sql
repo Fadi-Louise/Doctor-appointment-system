@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS `addresses` (
 CREATE TABLE IF NOT EXISTS `specialties` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
+  `name_ar` VARCHAR(255) NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `specialties_name_unique` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -25,6 +26,8 @@ CREATE TABLE IF NOT EXISTS `doctors` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `first_name` VARCHAR(200) NOT NULL,
   `last_name` VARCHAR(200) NOT NULL,
+  `first_name_ar` VARCHAR(200) NULL,
+  `last_name_ar` VARCHAR(200) NULL,
   `email` VARCHAR(150) NOT NULL,
   `phone_number` VARCHAR(20) NOT NULL,
   `clinic_address_id` INT NOT NULL,
@@ -33,6 +36,8 @@ CREATE TABLE IF NOT EXISTS `doctors` (
   `slug` VARCHAR(120) NULL,
   `degrees` VARCHAR(255) NULL,
   `bio` TEXT NULL,
+  `degrees_ar` VARCHAR(255) NULL,
+  `bio_ar` TEXT NULL,
   `photo_name` VARCHAR(80) NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `doctors_email_unique` (`email`),
@@ -226,3 +231,10 @@ INSERT INTO `patients` (`id`, `first_name`, `last_name`, `email`, `phone_number`
 INSERT INTO `appointments` (`id`, `patient_id`, `doctor_id`, `appointment_datetime`, `status`, `reason`) VALUES
   (1, 1, 1, '2023-01-20 10:00:00', 'scheduled', 'Regular checkup'),
   (2, 2, 2, '2023-01-22 14:30:00', 'scheduled', 'Skin rash consultation');
+
+-- Arabic names shown when the site language is Arabic (backend/db/migrate-arabic-names.js does the same for existing databases)
+UPDATE `specialties` SET `name_ar` = 'أمراض القلب' WHERE `name` = 'Cardiology';
+UPDATE `specialties` SET `name_ar` = 'الأمراض الجلدية' WHERE `name` = 'Dermatology';
+UPDATE `specialties` SET `name_ar` = 'جراحة العظام' WHERE `name` = 'Orthopedics';
+UPDATE `doctors` SET `first_name_ar` = 'جون', `last_name_ar` = 'دو', `degrees_ar` = 'دكتوراه في الطب، زميل الكلية الأمريكية لأمراض القلب', `bio_ar` = 'استشاري أمراض القلب بخبرة 20 عامًا.' WHERE `slug` = 'dr-john-doe';
+UPDATE `doctors` SET `first_name_ar` = 'أليس', `last_name_ar` = 'سميث', `degrees_ar` = 'دكتوراه في الطب، ماجستير في الأمراض الجلدية', `bio_ar` = 'أخصائية في الأمراض الجلدية والتجميل الجلدي.' WHERE `slug` = 'dr-alice-smith';

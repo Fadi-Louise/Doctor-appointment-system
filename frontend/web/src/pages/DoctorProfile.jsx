@@ -7,13 +7,20 @@ import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
 const DEGREES_MAX = 255;
 const BIO_MAX = 2000;
 
+const profileForm = (doctor) => ({
+  degrees: doctor.degrees || '',
+  bio: doctor.bio || '',
+  degrees_ar: doctor.degrees_ar || '',
+  bio_ar: doctor.bio_ar || '',
+});
+
 // Doctor-only profile: name (read-only), degrees and bio, and the public photo
 export default function DoctorProfile({ doctorId }) {
   const { t, lang } = useLanguage();
   const fileInput = useRef(null);
   const [account, setAccount] = useState(null);
   const [loadError, setLoadError] = useState(false);
-  const [form, setForm] = useState({ degrees: '', bio: '' });
+  const [form, setForm] = useState({ degrees: '', bio: '', degrees_ar: '', bio_ar: '' });
   const [profileFeedback, setProfileFeedback] = useState(null);
   const [saving, setSaving] = useState(false);
   const [photoUrl, setPhotoUrl] = useState(null);
@@ -32,7 +39,7 @@ export default function DoctorProfile({ doctorId }) {
       }
       const doctor = response.data;
       setAccount(doctor);
-      setForm({ degrees: doctor.degrees || '', bio: doctor.bio || '' });
+      setForm(profileForm(doctor));
       setPhotoUrl(doctor.photo_name ? `/api/public/doctors/${doctor.slug}/photo` : null);
     });
     return () => {
@@ -62,14 +69,16 @@ export default function DoctorProfile({ doctorId }) {
     const response = await sendJson('PUT', `/api/doctors/account/${doctorId}/profile`, {
       degrees: form.degrees.trim() || null,
       bio: form.bio.trim() || null,
+      degrees_ar: form.degrees_ar.trim() || null,
+      bio_ar: form.bio_ar.trim() || null,
     });
     setSaving(false);
     if (!response.ok) {
       setProfileFeedback({ type: 'error', text: errorText(response.data, t('profile.saveError')) });
       return;
     }
-    setAccount({ ...account, degrees: response.data.degrees, bio: response.data.bio });
-    setForm({ degrees: response.data.degrees || '', bio: response.data.bio || '' });
+    setAccount({ ...account, ...response.data });
+    setForm(profileForm(response.data));
     setProfileFeedback({ type: 'ok', text: t('profile.saved') });
   };
 
@@ -178,6 +187,14 @@ export default function DoctorProfile({ doctorId }) {
           <span id="bio-count" className={`char-count ${bioCount >= BIO_MAX * 0.9 ? 'char-count-near' : ''}`}>
             {bioCount}/{BIO_MAX}
           </span>
+        </label>
+        <label>
+          {t('profile.degreesAr')}
+          <input name="degrees_ar" dir="rtl" value={form.degrees_ar} onChange={update} maxLength={DEGREES_MAX} />
+        </label>
+        <label>
+          {t('profile.bioAr')}
+          <textarea name="bio_ar" dir="rtl" rows="4" value={form.bio_ar} onChange={update} maxLength={BIO_MAX} />
         </label>
         {profileFeedback && (
           <p className={profileFeedback.type === 'ok' ? 'alert alert-success' : 'alert'} role={profileFeedback.type === 'ok' ? 'status' : 'alert'}>

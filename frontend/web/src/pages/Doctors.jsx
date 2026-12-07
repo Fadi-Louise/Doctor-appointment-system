@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { useApi } from '../api.js';
 import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
+import { arabicOr } from '../localize.js';
 
 const BIO_LIMIT = 140;
 
@@ -32,8 +33,8 @@ export default function Doctors() {
           <article key={doctor.id} className="card doctor-card">
             <DoctorAvatar doctor={doctor} src={doctor.photo_url} size="lg" />
             <h2>{doctorName(doctor, lang)}</h2>
-            {doctor.degrees && <p className="doctor-degrees">{doctor.degrees}</p>}
-            {doctor.bio && <p className="doctor-bio" dir="auto">{shortBio(doctor.bio)}</p>}
+            {doctor.degrees && <p className="doctor-degrees">{arabicOr(doctor, 'degrees', lang)}</p>}
+            {doctor.bio && <p className="doctor-bio" dir="auto">{shortBio(arabicOr(doctor, 'bio', lang))}</p>}
             <Link to={`/book/${encodeURIComponent(doctor.slug)}`} className="btn btn-primary doctor-card-action">
               {t('doctors.book')}
             </Link>
