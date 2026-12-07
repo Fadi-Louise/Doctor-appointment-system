@@ -14,57 +14,76 @@ const {
     deleteAppointment
 } = require("../services/appointment.services");
 
-const { AppointmentValidator } = require("../validators/AppointmentValidator");
+const { getWhatsAppLink, getNotificationLog } = require("../services/whatsapp.services");
+const { getAppointmentQr, verifyAppointment } = require("../services/qr.services");
+
+const { AppointmentValidator } = require("../validators/appointmentValidator");
+
+const { requireRole, requireOwner, requireAppointmentParticipant, idFrom } = require("../utils/authMiddleware");
 
 // Getters for appointment
-router.get("/", getAllAppointments);
+router.get("/", requireRole(), getAllAppointments);
 
-router.get("/id/:id", getAppointmentById);
+// Opens a prefilled wa.me chat with the other participant and logs it
+router.get("/whatsapp/:id", requireAppointmentParticipant, async (req, res, next) => {
+    try {
+        const link = await getWhatsAppLink(req.user, req.params.id, req.query.to);
+        res.redirect(link);
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ error: error.message });
+        next(error);
+    }
+});
 
-router.get("/doctor/:doctor_id", getAppointmentByDoctorId);
+router.get("/notifications", requireRole(), async (req, res, next) => {
+    try {
+        res.json(await getNotificationLog());
+    } catch (error) {
+        next(error);
+    }
+});
 
-router.get("/patient/:patient_id", getAppointmentByPatientId);
+router.get("/id/:id", requireAppointmentParticipant, getAppointmentById);
 
-router.get("/status/:status", getAppointmentByStatus);
+// Check-in QR for participants, and the staff verify page it links to
+router.get("/qr/:id", requireAppointmentParticipant, getAppointmentQr);
+router.get("/verify/:token", requireRole('doctor'), verifyAppointment);
 
-router.get("/date/:appointment_datetime", getAppointmentByDate);
+router.get("/doctor/:doctor_id", requireOwner(['doctor', req => req.params.doctor_id]), getAppointmentByDoctorId);
+
+router.get("/patient/:patient_id", requireOwner(['patient', req => req.params.patient_id]), getAppointmentByPatientId);
+
+router.get("/status/:status", requireRole(), getAppointmentByStatus);
+
+router.get("/date/:appointment_datetime", requireRole(), getAppointmentByDate);
 
 // Create, update and delete
 
 // Create for doctor
-router.post("/drCreate", AppointmentValidator, createAppointment);
-router.get("/drCreate/:drID", (req, res) => {
+router.post("/drCreate", requireOwner(['doctor', req => req.body.doctor_id]), AppointmentValidator, createAppointment);
+router.get("/drCreate/:drID", requireOwner(['doctor', idFrom]), (req, res) => {
     res.render("drCreateAppointment", { doctor_id: req.params.drID });
 });
 
-// Create for admin
-router.post("/create", AppointmentValidator, createAppointment);
-router.get("/create", (req, res) => {
+// Create for admin or patient (patient can only book for themselves)
+router.post("/create", requireOwner(['patient', req => req.body.patient_id]), AppointmentValidator, createAppointment);
+router.get("/create", requireRole('patient'), (req, res) => {
     res.render("createAppointment");
 });
 
 
-// Update for patient
-router.put("/updateForPatient", AppointmentValidator, updateAppointment);
-router.get("/updateAppForPatient/:id", (req, res) => {
-    res.render("updateAppointmentForPatient", { patient_id: req.params.id });
-});
+// Update for patient, doctor or admin: the caller must be a participant
+router.put("/updateForPatient", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
+router.put("/updateForDoctor", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
+router.put("/update", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
 
-// Update for doctor
-router.put("/updateForDoctor", AppointmentValidator, updateAppointment);
-router.get("/updateAppForDoctor", (req, res) => {
-    res.render("updateAppointmentForDoctor", { doctor_id: req.body.doctor_id});
-});
-
-// Update for admin
-router.put("/update", AppointmentValidator, updateAppointment);
-
-router.post("/update", AppointmentValidator, updateAppointment);
-router.get("/update/:id", (req, res) => {
+router.post("/update", requireAppointmentParticipant, AppointmentValidator, updateAppointment);
+router.get("/update/:id", requireAppointmentParticipant, (req, res) => {
     res.render("updateAppointment", {id: req.params.id});
 });
 
-// Delete for admin
-router.delete("/delete/:id", deleteAppointment);
-router.get("/delete/:id", deleteAppointment);
+// Delete is admin-only
+router.delete("/delete/:id", requireRole(), deleteAppointment);
+router.post("/delete/:id", requireRole(), deleteAppointment);
+module.exports = router;
 module.exports = router;

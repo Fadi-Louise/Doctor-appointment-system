@@ -12,6 +12,7 @@ const getAllDoctor_Specialties = async (req, res) => {
 
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -31,6 +32,7 @@ const getDoctor_SpecialtyById = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -47,6 +49,7 @@ const getDoctor_SpecialtyByDoctorId = async (req, res) => {
         }
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -66,6 +69,7 @@ const getDoctor_SpecialtyBySpecialtyId = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -93,6 +97,7 @@ const createDoctor_Specialty = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -113,6 +118,7 @@ const updateDoctor_Specialty = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -132,6 +138,7 @@ const deleteDoctor_Specialty = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 

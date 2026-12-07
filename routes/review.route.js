@@ -16,14 +16,16 @@ const {
 
 const reviewValidator = require("../validators/reviewValidator");
 
+const { requireRole, requireOwner, requireReviewAuthor, idFrom } = require("../utils/authMiddleware");
+
 // Getters routes
-router.get("/", getAllReviews);
+router.get("/", requireRole(), getAllReviews);
 
 router.get("/id/:id", getReviewById);
 
 router.get("/doctor/:doctor_id", getReviewsByDoctorId);
 
-router.get("/patient/:patient_id", getReviewsByPatientId);
+router.get("/patient/:patient_id", requireOwner(['patient', req => req.params.patient_id]), getReviewsByPatientId);
 
 router.get("/doctor/:doctor_id/patient/:patient_id", getReviewsByDoctorIdAndPatientId);
 
@@ -31,18 +33,19 @@ router.get("/rating/:rating", getReviewsByRating);
 
 // Create, update, delete routes
 
-router.post("/createReview", reviewValidator, createReview);
-router.get("/createReview", (req, res) => {
+router.post("/createReview", requireOwner(['patient', req => req.body.patient_id]), reviewValidator, createReview);
+router.get("/createReview", requireRole('patient'), (req, res) => {
     res.render("createReview");
 });
 
-router.post("/updateReview", reviewValidator, updateReview);
-router.get("/updateReview/:id", (req, res) => {
+router.post("/updateReview", requireReviewAuthor, reviewValidator, updateReview);
+router.get("/updateReview/:id", requireReviewAuthor, (req, res) => {
     res.render("updateReview", { id: req.params.id });
 });
 
-router.put("/id/:id",reviewValidator, updateReview);
+router.put("/id/:id", requireReviewAuthor, reviewValidator, updateReview);
 
-router.delete("/id/:id", deleteReview);
-router.get("/deleteReview/:id", deleteReview);
+router.delete("/id/:id", requireReviewAuthor, deleteReview);
+router.post("/deleteReview/:id", requireReviewAuthor, deleteReview);
+module.exports = router;
 module.exports = router;

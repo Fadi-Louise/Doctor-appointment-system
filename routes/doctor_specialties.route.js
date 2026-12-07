@@ -14,6 +14,8 @@ const {getAllDoctor_Specialties,
 
 const {doctor_specialtyValidator} = require("../validators/doctor_specialtyValidator");
 
+const { requireRole } = require("../utils/authMiddleware");
+
 // Getters routers
 router.get("/", getAllDoctor_Specialties);
 
@@ -23,11 +25,11 @@ router.get("/doctor/:doctor_id", getDoctor_SpecialtyByDoctorId);
 
 router.get("/specialty/:specialty_id", getDoctor_SpecialtyBySpecialtyId);
 
-// Create, update and delete 
-router.post("/", doctor_specialtyValidator ,createDoctor_Specialty);
+// Create, update and delete (admin only)
+router.post("/", requireRole(), doctor_specialtyValidator ,createDoctor_Specialty);
 
-router.put("/id/:id", doctor_specialtyValidator, updateDoctor_Specialty);
+router.put("/id/:id", requireRole(), doctor_specialtyValidator, updateDoctor_Specialty);
 
-router.delete("/id/:id", deleteDoctor_Specialty);
+router.delete("/id/:id", requireRole(), deleteDoctor_Specialty);
 
 module.exports = router;

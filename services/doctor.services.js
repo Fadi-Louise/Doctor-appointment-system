@@ -4,7 +4,7 @@ const Specialty = require("../models/specialty");
 const DoctorSpecialty = require("../models/doctor_specialties");
 const Appointment = require("../models/appointment");
 const Patient = require("../models/patient");
-const { generateToken } = require("../utils/auth");
+const { startSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 
     // Create a doctor
@@ -34,6 +34,7 @@ const bcrypt = require('bcrypt');
     res.redirect('/api/doctors');
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -44,6 +45,7 @@ const getAllDoctors = async (req, res) => {
     // res.json(doctors);
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -60,6 +62,7 @@ const getDoctorById = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -77,6 +80,7 @@ const getDoctorByName = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -93,6 +97,7 @@ const getDoctorByPhoneNumber = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -109,37 +114,38 @@ const getDoctorByEmail = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
 const updateDoctor = async (req, res) => {
   try {
+    // Instance save() so the beforeUpdate hook hashes a new password
+    const doctor = await Doctor.findByPk(req.params.id ?? req.body.id);
 
-    // Search for doctor then update
-    const updatedDoctor = await Doctor.update(
-      {
-        first_name: req.body.first_name,
-        last_name: req.body.last_name,
-        email: req.body.email,
-        phone_number: req.body.phone_number,
-        date_of_birth: req.body.date_of_birth,
-        password: req.body.password,
-      },
-      { where: { id: req.body.id } }
-    );
-
-    if(!updatedDoctor) {
+    if (!doctor) {
       return res.status(404).json({ error: 'Doctor not found' });
     }
+
+    doctor.first_name = req.body.first_name;
+    doctor.last_name = req.body.last_name;
+    doctor.email = req.body.email;
+    doctor.phone_number = req.body.phone_number;
+    doctor.date_of_birth = req.body.date_of_birth;
+    if (req.body.password) {
+      doctor.password = req.body.password;
+    }
+    await doctor.save();
 
     res.redirect('/api/doctors');
     // res.status(200).json({
     //   message: 'Doctor updated successfully',
-    //   updatedDoctor: updatedDoctor.toJSON,
+    //   updatedDoctor: doctor.toJSON(),
     // });
 
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -170,14 +176,13 @@ const signUpDoctor = async (req, res) => {
       clinic_address_id,
     });
 
-    // Create the specialty
-    const selectedSpecialties = await Specialty.findOne({ where: { name: specialty } });
-    if(!selectedSpecialties) {
-      selectedSpecialties = await Specialty.create({ name: specialty });
-    }
+    // Create the specialty if it does not exist yet
+    const [selectedSpecialty] = await Specialty.findOrCreate({ where: { name: specialty } });
 
     // Create the doctor_specialty
-    await DoctorSpecialty.create({doctor_id: createdDoctor.id, specialty_id: selectedSpecialties.id});
+    await DoctorSpecialty.create({doctor_id: createdDoctor.id, specialty_id: selectedSpecialty.id});
+
+    startSession(res, { id: createdDoctor.id, role: 'doctor' });
 
     // res.status(201).json(createdDoctor);
     const appointments = await Appointment.findAll({where: {doctor_id: createdDoctor.id}});
@@ -194,13 +199,13 @@ const loginDoctor = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const doctor = await Doctor.findOne({ where: { email } });
-
-    // Login for admin, ofc it should be hidden but I am testing it
-    if(email === 'admin123@gmail.com' && password === 'Admin69420') {
-      res.redirect('/api/patients/');
-      return;
+    // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
+    if (await verifyAdminCredentials(email, password)) {
+      startSession(res, { role: 'admin', email });
+      return res.redirect('/api/patients/');
     }
+
+    const doctor = await Doctor.findOne({ where: { email } });
 
     if (!doctor) {
       return res.status(404).json({ error: 'Doctor not found' });
@@ -212,12 +217,8 @@ const loginDoctor = async (req, res) => {
       return res.status(401).json({ error: 'Incorrect password' });
     }
 
-    const appointments = await Appointment.findAll({where: {doctor_id: doctor.id}});
-    const patients = await Patient.findAll({where: {id: appointments.map(appointment => appointment.patient_id)}});
-    const token = generateToken(doctor.id);
-
-    res.render('appointmentsForDr', {doctor: doctor, appointments: appointments, 
-      token: token, patients : patients});
+    startSession(res, { id: doctor.id, role: 'doctor' });
+    res.redirect(`/api/doctors/dashboard/${doctor.id}`);
     // res.status(200).json({
     //   message: 'Patient logged in successfully',
     //   token,
@@ -225,6 +226,7 @@ const loginDoctor = async (req, res) => {
   }
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 
@@ -240,9 +242,12 @@ const deleteDoctor = async (req, res) => {
       return res.status(404).json({ error: 'doctor not found' });
     }
 
-    // Delete 
-    const deletedDoctor = await doctor.destroy();
-    
+    // Remove the doctor's specialty links and the doctor in one transaction
+    const deletedDoctor = await Doctor.sequelize.transaction(async (t) => {
+      await DoctorSpecialty.destroy({ where: { doctor_id: doctor.id }, transaction: t });
+      return doctor.destroy({ transaction: t });
+    });
+
     res.status(200).json({
       message: 'doctor deleted successfully',
       deletedDoctor: deletedDoctor.toJSON(),
@@ -250,6 +255,49 @@ const deleteDoctor = async (req, res) => {
 
   } catch (error) {
     console.error(error);
+    if (error.name === 'SequelizeForeignKeyConstraintError') {
+      return res.status(409).json({ error: 'Doctor has appointments and cannot be deleted' });
+    }
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// Doctor dashboard: today's list, pending requests and upcoming appointments
+const getDoctorDashboard = async (req, res) => {
+  try {
+    const doctor = await Doctor.findByPk(req.params.id);
+    if (!doctor) {
+      return res.status(404).json({ error: 'Doctor not found' });
+    }
+
+    const appointments = await Appointment.findAll({
+      where: { doctor_id: doctor.id },
+      include: [Patient],
+      order: [['appointment_datetime', 'ASC']],
+    });
+
+    const now = new Date();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
+    const startOfTomorrow = new Date(startOfToday);
+    startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
+
+    const isOpen = (a) => a.status === 'pending' || a.status === 'scheduled';
+    const todayAppointments = appointments.filter(a =>
+      a.appointment_datetime >= startOfToday && a.appointment_datetime < startOfTomorrow && a.status !== 'canceled');
+    const upcoming = appointments.filter(a => a.appointment_datetime >= now && isOpen(a)).slice(0, 20);
+
+    const stats = {
+      today: todayAppointments.length,
+      pending: appointments.filter(a => a.status === 'pending').length,
+      scheduled: appointments.filter(a => a.status === 'scheduled').length,
+      completed: appointments.filter(a => a.status === 'completed').length,
+    };
+
+    res.render('doctorDashboard', { doctor, stats, todayAppointments, upcoming });
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -264,4 +312,5 @@ module.exports = {
   deleteDoctor,
   signUpDoctor,
   loginDoctor,
+  getDoctorDashboard,
 };

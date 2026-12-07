@@ -1,6 +1,8 @@
 const Patient = require("../models/patient");
 const Address = require("../models/address");
-const { generateToken } = require("../utils/auth");
+const Doctor = require("../models/doctor");
+const Appointment = require("../models/appointment");
+const { startSession, verifyAdminCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 
 const createPatient = async (req, res) => {
@@ -24,18 +26,16 @@ const createPatient = async (req, res) => {
       address_id,
     });
 
-    const token = generateToken({id: patient.id});
-
     // res.status(201).json({
     //   message: 'Patient created successfully',
     //   patient: patient.toJSON(),
-    //   token,
     // });
 
     res.redirect('/api/patients/');
 
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -47,6 +47,7 @@ const getAllPatients = async (req, res) => {
     // res.status(200).json(patients);
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -62,6 +63,7 @@ const getPatientById = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -78,6 +80,7 @@ const getPatientByName = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -93,6 +96,7 @@ const getPatientByPhoneNumber = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -109,6 +113,7 @@ const getPatientByEmail = async (req, res) => {
     }
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -159,7 +164,9 @@ const updatePatient = async (req, res) => {
     patient.email = req.body.email;
     patient.phone_number = req.body.phone_number;
     patient.date_of_birth = req.body.date_of_birth;
-    patient.password = req.body.password;
+    if (req.body.password) {
+      patient.password = req.body.password;
+    }
 
     const updatedPatient = await patient.save();
 
@@ -172,6 +179,7 @@ const updatePatient = async (req, res) => {
       
   } catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -197,6 +205,10 @@ const deletePatient = async (req, res) => {
 
   } catch (error) {
     console.error(error);
+    if (error.name === 'SequelizeForeignKeyConstraintError') {
+      return res.status(409).json({ error: 'Patient has appointments and cannot be deleted' });
+    }
+    res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -222,18 +234,17 @@ const signupPatient = async (req, res) => {
       address_id,
     });
 
-    const token = generateToken({id: patient.id});
-    res.render('appointmentsForPatient', {patient:patient, token:token});
+    startSession(res, { id: patient.id, role: 'patient' });
+    res.redirect(`/api/patients/dashboard/${patient.id}`);
     // res.status(201).json({
     //   message: 'Patient created successfully',
     //   patient: patient.toJSON(),
     //   token,
     // });
 
-    res.redirect('/api/patients/');
-
   } catch (error) {
     console.error(error);
+    return res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -244,16 +255,20 @@ const loginPatient = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const patient = await Patient.findOne({ where: { email } });
-
-    // Login for admin, ofc it should be hidden but I am testing it
-    if(email === 'admin123@gmail.com' && password === 'Admin69420') {
-      res.redirect('/api/patients/');
-      return;
+    // Admin login uses ADMIN_EMAIL and ADMIN_PASSWORD_HASH from the environment
+    if (await verifyAdminCredentials(email, password)) {
+      startSession(res, { role: 'admin', email });
+      return res.redirect('/api/patients/');
     }
+
+    const patient = await Patient.findOne({ where: { email } });
 
     if (!patient) {
       return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    if (!patient.password) {
+      return res.status(401).json({ error: 'Incorrect password' });
     }
 
     const passwordValid = await bcrypt.compare(password, patient.password);
@@ -262,19 +277,50 @@ const loginPatient = async (req, res) => {
       return res.status(401).json({ error: 'Incorrect password' });
     }
 
-    const token = generateToken(patient.id);
-
-    res.status(200).json({
-      message: 'Patient logged in successfully',
-      token,
-    });
+    startSession(res, { id: patient.id, role: 'patient' });
+    res.redirect(`/api/patients/dashboard/${patient.id}`);
   }
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 
+// Patient dashboard: upcoming and past appointments with the doctor's name
+const getPatientDashboard = async (req, res) => {
+  try {
+    const patient = await Patient.findByPk(req.params.id);
+    if (!patient) {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+
+    const appointments = await Appointment.findAll({
+      where: { patient_id: patient.id },
+      include: [Doctor],
+      order: [['appointment_datetime', 'ASC']],
+    });
+
+    const now = new Date();
+    const isOpen = (a) => a.status === 'pending' || a.status === 'scheduled';
+    const upcoming = appointments.filter(a => a.appointment_datetime >= now && isOpen(a));
+    const past = appointments.filter(a => !(a.appointment_datetime >= now && isOpen(a))).reverse();
+
+    const stats = {
+      upcoming: upcoming.length,
+      pending: appointments.filter(a => a.status === 'pending').length,
+      scheduled: appointments.filter(a => a.status === 'scheduled').length,
+      completed: appointments.filter(a => a.status === 'completed').length,
+    };
+
+    res.render('patientDashboard', { patient, stats, upcoming, past });
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 module.exports = {
+  getPatientDashboard,
   createPatient,
   getAllPatients,
   getPatientById,

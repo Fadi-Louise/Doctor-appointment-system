@@ -13,27 +13,30 @@ const { getAllPatients,
     updatePatient,
     deletePatient,
     signupPatient,
-    loginPatient } = require('../services/patient.services');
+    loginPatient,
+    getPatientDashboard } = require('../services/patient.services');
 
 
-const authMiddleware  = require('../utils/authMiddleware');
+const { requireRole, requireOwner, idFrom } = require('../utils/authMiddleware');
 
 const router = express.Router();
 
-// Getters for patients
-router.get('/', getAllPatients);
-router.get('/id/:id', getPatientById);
-router.get('/name/:first_name/:last_name', getPatientByName);
-router.get('/phone/:phone_number', getPatientByPhoneNumber);
-router.get('/email/:email', getPatientByEmail);
+// Patient directory and search are admin-only
+router.get('/', requireRole(), getAllPatients);
+router.get('/id/:id', requireOwner(['patient', idFrom]), getPatientById);
+router.get('/dashboard/:id', requireOwner(['patient', idFrom]), getPatientDashboard);
+router.get('/name/:first_name/:last_name', requireRole(), getPatientByName);
+router.get('/phone/:phone_number', requireRole(), getPatientByPhoneNumber);
+router.get('/email/:email', requireRole(), getPatientByEmail);
 
 
 // Create, update, delete patient
-router.post('/create', PatientValidator, createPatient);
-router.get('/create', (req, res) => {
+router.post('/create', requireRole(), PatientValidator, createPatient);
+router.get('/create', requireRole(), (req, res) => {
     res.render('createPatient');
 }); // for the view
 
+// Public sign up and login
 router.post('/signup', PatientValidator, signupPatient);
 router.get('/signup', (req, res) => {
     res.render('signupPatient');
@@ -45,14 +48,14 @@ router.get('/login', (req, res) => {
 }); // for the view
 
 // router.put('/updateAccount', PatientValidator, updatePatient);
-router.post('/updateAccount', PatientValidator, updatePatient); // for the view
-router.get('/updatePatient/:id', (req, res) => {
+router.post('/updateAccount', requireOwner(['patient', idFrom]), PatientValidator, updatePatient); // for the view
+router.get('/updatePatient/:id', requireOwner(['patient', idFrom]), (req, res) => {
     const id = req.params.id;
     res.render('updatePatient', {id: id});
 }); // for the view
 
-router.delete('/deleteAccount/:id', deletePatient);
-router.get('/deletePatient/:id', deletePatient); // for the view
+router.delete('/deleteAccount/:id', requireOwner(['patient', idFrom]), deletePatient);
+router.post('/deletePatient/:id', requireOwner(['patient', idFrom]), deletePatient); // for the view
 
 // Export router
 module.exports = router;

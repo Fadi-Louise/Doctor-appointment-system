@@ -1,0 +1,18 @@
+<%- include('partials/head', { title: 'Appointment requested' }) %>
+
+<body>
+  <div class="container mt-5">
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <div class="alert alert-success" role="alert">
+          <h4 class="alert-heading">Appointment requested</h4>
+          <p class="mb-0">Your request with Dr. <%= doctor.first_name %> <%= doctor.last_name %> for
+            <strong><%= appointment.appointment_datetime.toLocaleString('en-GB') %></strong> was received.
+            Status: <strong><%= appointment.status %></strong>. The clinic will confirm it.</p>
+        </div>
+        <p class="text-muted">Reference: #<%= appointment.id %></p>
+        <a href="/book/<%= doctor.slug %>" class="btn btn-outline-dark">Book another appointment</a>
+      </div>
+    </div>
+  </div>
+<%- include('partials/foot') %>

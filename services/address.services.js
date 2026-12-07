@@ -6,6 +6,7 @@ const getAllAddresses = async (req, res) => {
         res.status(200).json(addresses);
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -21,6 +22,7 @@ const getAddressById = async (req, res) => {
         }
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -37,6 +39,7 @@ const getAddressByStreet = async (req, res) => {
         }
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -53,6 +56,7 @@ const getAddressByCity = async (req, res) => {
         }
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -69,6 +73,7 @@ const getAddressByCountry = async (req, res) => {
         }
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -86,6 +91,7 @@ const createAddress = async (req, res) => {
         res.status(201).json(address);
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -109,14 +115,16 @@ const updateAddress = async (req, res) => {
 
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 };
 
 const deleteAddress = async (req, res) => {
     const id = req.params.id;
-    const address = await Address.findByPk(id);
 
     try {
+        const address = await Address.findByPk(id);
+
         if (!address) {
             return res.status(404).json({ message: 'Address not found' });
         }
@@ -128,6 +136,7 @@ const deleteAddress = async (req, res) => {
 
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 };
 

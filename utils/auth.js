@@ -1,15 +1,72 @@
 // utils/auth.js
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
 
-// my secret key
-const SECRET_KEY = '12345678910ABCDEF'; 
+const COOKIE_NAME = 'access_token';
+const EXPIRES_IN = process.env.JWT_EXPIRES_IN || '2h';
 
+function getSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET is not set. Add it to your .env file.');
+  }
+  return secret;
+}
+
+// Payload is { id, role } where role is 'patient', 'doctor' or 'admin'
 function generateToken(payload) {
-  return jwt.sign(payload, SECRET_KEY);
+  return jwt.sign(payload, getSecret(), { expiresIn: EXPIRES_IN });
 }
 
 function verifyToken(token) {
-  return jwt.verify(token, SECRET_KEY);
+  return jwt.verify(token, getSecret());
 }
 
-module.exports = { generateToken, verifyToken };
+// Reads the token from "Authorization: Bearer ..." or from the auth cookie
+function readToken(req) {
+  const header = req.headers.authorization;
+  if (header && header.startsWith('Bearer ')) {
+    return header.slice(7);
+  }
+
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const [name, ...value] = part.trim().split('=');
+    if (name === COOKIE_NAME) {
+      return decodeURIComponent(value.join('='));
+    }
+  }
+  return null;
+}
+
+// Issues a token and stores it in an httpOnly cookie so browser forms work
+function startSession(res, payload) {
+  const token = generateToken(payload);
+  const { exp } = jwt.decode(token);
+  res.cookie(COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    expires: new Date(exp * 1000),
+  });
+  return token;
+}
+
+// Admin accounts come from env vars only; nothing is stored in the repo
+async function verifyAdminCredentials(email, password) {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminHash = process.env.ADMIN_PASSWORD_HASH;
+  if (!adminEmail || !adminHash || email !== adminEmail) {
+    return false;
+  }
+  return bcrypt.compare(String(password ?? ''), adminHash);
+}
+
+module.exports = {
+  COOKIE_NAME,
+  getSecret,
+  generateToken,
+  verifyToken,
+  readToken,
+  startSession,
+  verifyAdminCredentials,
+};

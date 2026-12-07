@@ -13,13 +13,19 @@ const { getAllDoctors,
     updateDoctor,
     deleteDoctor,
     signUpDoctor,
-    loginDoctor } = require('../services/doctor.services');
+    loginDoctor,
+    getDoctorDashboard } = require('../services/doctor.services');
+
+const { getDoctorBookingQr } = require('../services/qr.services');
+const { requireRole, requireOwner, idFrom } = require('../utils/authMiddleware');
 
 const router = express.Router();
 
-// Getters for patients
+// Doctor directory is public so patients can find doctors to book
 router.get('/', getAllDoctors);
-router.get('/account/:id', getDoctorById);
+router.get('/account/:id', requireOwner(['doctor', idFrom]), getDoctorById);
+router.get('/dashboard/:id', requireOwner(['doctor', idFrom]), getDoctorDashboard);
+router.get('/booking-qr/:id', requireOwner(['doctor', idFrom]), getDoctorBookingQr);
 router.get('/name/:first_name/:last_name', getDoctorByName);
 router.get('/phone/:phone_number', getDoctorByPhoneNumber);
 router.get('/email/:email', getDoctorByEmail);
@@ -37,18 +43,18 @@ router.get('/login', (req, res) => {
 }); // rendering view
 
 // Create, update, delete doctor
-router.post('/create', DoctorValidator, createDoctor);
-router.get('/create', (req, res) =>{
+router.post('/create', requireRole(), DoctorValidator, createDoctor);
+router.get('/create', requireRole(), (req, res) =>{
     res.render('createDoctor');
 });
 
-router.put('/account/:id', DoctorValidator, updateDoctor);
-router.post('/updateDoctor', DoctorValidator, updateDoctor);
-router.get('/updateDoctor/:id', (req, res) => {
+router.put('/account/:id', requireOwner(['doctor', idFrom]), DoctorValidator, updateDoctor);
+router.post('/updateDoctor', requireOwner(['doctor', idFrom]), DoctorValidator, updateDoctor);
+router.get('/updateDoctor/:id', requireOwner(['doctor', idFrom]), (req, res) => {
     res.render('updateDoctor', {id: req.params.id});
 });
-router.delete('/account/:id', deleteDoctor);
-router.get('/deleteDoctor/:id', deleteDoctor);
+router.delete('/account/:id', requireRole(), deleteDoctor);
+router.post('/deleteDoctor/:id', requireRole(), deleteDoctor);
 
 // Export router
 module.exports = router;

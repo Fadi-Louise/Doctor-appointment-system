@@ -22,6 +22,7 @@ const addresses = require("./routes/address.route");
 const doctor_specialties = require("./routes/doctor_specialties.route");
 const appointments = require("./routes/appointment.route");
 const reviews = require("./routes/review.route");
+const bookings = require("./routes/booking.route");
 
 // API routes
 app.use('/api/patients', patients);
@@ -32,17 +33,24 @@ app.use("/api/doctorSpecialties", doctor_specialties);
 app.use("/api/appointments", appointments);
 app.use("/api/reviews", reviews);
 
-// Rendered views routes
-app.get('/home', (req, res) => {
-    res.render('homePage');
-});
+// Public booking pages
+app.use('/book', bookings);
 
+// Rendered views routes
 app.get('/index', (req, res) => {
     res.render('index');
 });
 
-app.get('/doctor-or-patient', (req, res) => {
-    res.render('doctor-or-patient');
+// Unknown API paths get a JSON 404 instead of an HTML page
+app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'Not found' });
+});
+
+// Central error handler
+app.use((err, req, res, next) => {
+    console.error(err);
+    if (res.headersSent) return next(err);
+    res.status(500).json({ error: 'Internal server error' });
 });
 
 // Start server

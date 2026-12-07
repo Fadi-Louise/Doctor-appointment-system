@@ -7,6 +7,7 @@ const getAllSpecialties = async (req, res) => {
     res.render('detailSpecialties', {specialties: specialties});
     } catch (error) {
       console.error(error);
+      if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
   };
 
@@ -23,6 +24,7 @@ const getSpecialtyById = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -39,6 +41,7 @@ const getSpecialtyByName = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -54,6 +57,7 @@ const createSpecialty = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -76,6 +80,7 @@ const updateSpecialty = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -97,6 +102,7 @@ const deleteSpecialty = async (req, res) => {
         }    
       } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
       }
 }
 

@@ -1,7 +1,29 @@
-const { where } = require("sequelize");
+const { Op } = require("sequelize");
 const Appointment = require("../models/appointment");
 const Doctor = require("../models/doctor");
 const Patient = require("../models/patient");
+const {
+    ACTIVE_STATUSES,
+    CREATABLE_STATUSES,
+    PATIENT_ALLOWED_STATUSES,
+    canTransition,
+    toSlot,
+} = require("../utils/appointmentRules");
+
+// Errors with an HTTP status are thrown inside transactions and mapped in the handler
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+
+// Another active appointment for the same doctor at the same time
+const findConflict = (doctor_id, when, excludeId, transaction) =>
+    Appointment.findOne({
+        where: {
+            doctor_id,
+            appointment_datetime: when,
+            status: { [Op.in]: ACTIVE_STATUSES },
+            ...(excludeId ? { id: { [Op.ne]: excludeId } } : {}),
+        },
+        transaction,
+    });
 
 // Search for all appointments
 const getAllAppointments = async (req, res) => {
@@ -13,6 +35,7 @@ const getAllAppointments = async (req, res) => {
         res.render('detailAppointments', { appointments: appointments });
     } catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -34,6 +57,7 @@ const getAppointmentById = async (req, res) => {
     }
     catch (error) {
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 
 }
@@ -65,6 +89,7 @@ const getAppointmentByDoctorId = async (req, res) => {
     catch (error) {
         console.error(error);
     }
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
 }
 
 // Search for appointments using patient id
@@ -94,6 +119,7 @@ const getAppointmentByPatientId = async (req, res) => {
     catch (error) {
         console.error(error);
     }
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
 }
 
 // Search for appointments using status
@@ -118,6 +144,7 @@ const getAppointmentByStatus = async (req, res) => {
     catch (error) {
         console.error(error);
     }
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
 }
 
 
@@ -143,127 +170,108 @@ const getAppointmentByDate = async (req, res) => {
     catch (error) {
         console.error(error);
     }
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
 }
 
+
+// Books a slot inside an open transaction. Locks the doctor row so bookings for that doctor are serialized.
+const reserveSlot = async (t, { doctor_id, patient_id, appointment_datetime, status = 'pending', reason }) => {
+    const doctor = await Doctor.findByPk(doctor_id, { transaction: t, lock: true });
+    if (!doctor) throw httpError(404, 'Doctor not found. Can not create appointment.');
+
+    const patient = await Patient.findByPk(patient_id, { transaction: t });
+    if (!patient) throw httpError(404, 'Patient not found. Can not create appointment.');
+
+    const when = toSlot(appointment_datetime);
+    if (await findConflict(doctor_id, when, null, t)) {
+        throw httpError(409, 'The doctor already has an appointment at this time');
+    }
+
+    return Appointment.create({
+        doctor_id,
+        patient_id,
+        appointment_datetime: when,
+        status,
+        reason,
+    }, { transaction: t });
+};
 
 // Create an appointment
 const createAppointment = async (req, res) => {
 
-    const { doctor_id, patient_id, appointment_datetime, status, reason } = req.body;
+    const { doctor_id, patient_id, appointment_datetime, status = 'pending', reason } = req.body;
+
+    if (!CREATABLE_STATUSES.includes(status)) {
+        return res.status(400).json({ error: `An appointment cannot be created with status "${status}"` });
+    }
 
     try {
-        // Check if patient and doctor exists
-        const patient = await Patient.findByPk(patient_id);
+        await Appointment.sequelize.transaction((t) =>
+            reserveSlot(t, { doctor_id, patient_id, appointment_datetime, status, reason }));
 
-        if (!patient)
-            res.status(404).json({ message: 'Patient not found. Can not create appointment.' });
-
-        const doctor = await Doctor.findByPk(doctor_id);
-
-        if (!doctor)
-            res.status(404).json({ message: 'Doctor not found. Can not create appointment.' });
-
-        // Create the appointment
-        const appointment = await Appointment.create({
-            doctor_id,
-            patient_id,
-            appointment_datetime,
-            status,
-            reason,
-        });
-
-        // res.status(201).json({
-        //     message: 'Appointment created successfully.',
-        //     appointment: appointment.toJSON
-        // });
         res.redirect('/api/appointments');
-
     }
 
     catch (error) {
+        if (error.status) return res.status(error.status).json({ error: error.message });
         console.error(error);
-    }
-}
-
-// Update an appointment (for admin)
-const updateAppointment = async (req, res) => {
-    const { doctor_id, patient_id, appointment_datetime, status, reason } = req.body;
-
-    try {
-
-        // Check if patient and doctor exists
-        const patient = await Patient.findByPk(patient_id);
-
-        if (!patient)
-            res.status(404).json({ message: 'Patient not found. Can not create appointment.' });
-
-        const doctor = await Doctor.findByPk(doctor_id);
-
-        if (!doctor)
-            res.status(404).json({ message: 'Doctor not found. Can not create appointment.' });
-
-        // Update
-        const updatedAppointment = await Appointment.update({
-            doctor_id,
-            patient_id,
-            appointment_datetime,
-            status,
-            reason,
-        }, {where : { id: req.body.id }});
-
-        if (!updatedAppointment) {
-            return res.status(404).json({ error: 'Appointment not updated' });
-        }
-        res.redirect('/api/appointments');
-        // res.status(200).json({
-        //     message: 'Appointment updated successfully',
-        //     updatedAppointment: updatedAppointment.toJSON,
-        // });
-    }
-
-    catch (error) {
-        console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
 // Update an appointment
-const updateAppointmentForPatient = async (req, res) => {
-    const { doctor_id, patient_id, appointment_datetime, status, reason } = req.body;
+const updateAppointment = async (req, res) => {
+    const id = req.params.id ?? req.body.id;
 
     try {
+        await Appointment.sequelize.transaction(async (t) => {
+            const appointment = await Appointment.findByPk(id, { transaction: t, lock: true });
+            if (!appointment) throw httpError(404, 'Appointment not found');
 
-        // Check if patient and doctor exists
-        const patient = await Patient.findByPk(patient_id);
+            // Non-admins cannot move an appointment to another doctor or patient
+            let { doctor_id, patient_id } = req.body;
+            if (req.user.role !== 'admin') {
+                doctor_id = appointment.doctor_id;
+                patient_id = appointment.patient_id;
+            }
 
-        if (!patient)
-            res.status(404).json({ message: 'Patient not found. Can not create appointment.' });
+            const { appointment_datetime, reason } = req.body;
+            const status = req.body.status ?? appointment.status;
 
-        const doctor = await Doctor.findByPk(doctor_id);
+            if (status !== appointment.status) {
+                if (req.user.role === 'patient' && !PATIENT_ALLOWED_STATUSES.includes(status)) {
+                    throw httpError(403, 'Patients can only cancel an appointment');
+                }
+                if (!canTransition(appointment.status, status)) {
+                    throw httpError(409, `An appointment cannot change from ${appointment.status} to ${status}`);
+                }
+            }
 
-        if (!doctor)
-            res.status(404).json({ message: 'Doctor not found. Can not create appointment.' });
+            const patient = await Patient.findByPk(patient_id, { transaction: t });
+            if (!patient) throw httpError(404, 'Patient not found. Can not update appointment.');
 
-        // Update
-        const updatedAppointment = await Appointment.update({
-            doctor_id,
-            patient_id,
-            appointment_datetime,
-            status,
-            reason,
-        }, {where : { id: req.body.id }});
+            const doctor = await Doctor.findByPk(doctor_id, { transaction: t, lock: true });
+            if (!doctor) throw httpError(404, 'Doctor not found. Can not update appointment.');
 
-        if (!updatedAppointment) {
-            return res.status(404).json({ error: 'Appointment not updated' });
-        }
+            const when = toSlot(appointment_datetime);
+            if (ACTIVE_STATUSES.includes(status) &&
+                await findConflict(doctor_id, when, appointment.id, t)) {
+                throw httpError(409, 'The doctor already has an appointment at this time');
+            }
+
+            await appointment.update(
+                { doctor_id, patient_id, appointment_datetime: when, status, reason },
+                { transaction: t }
+            );
+        });
+
         res.redirect('/api/appointments');
-        // res.status(200).json({
-        //     message: 'Appointment updated successfully',
-        //     updatedAppointment: updatedAppointment.toJSON,
-        // });
     }
 
     catch (error) {
+        if (error.status) return res.status(error.status).json({ error: error.message });
         console.error(error);
+        if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
     }
 }
 
@@ -292,6 +300,7 @@ const deleteAppointment = async (req, res) => {
     catch (error) {
         console.error(error);
     }
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
 }
 
 
@@ -303,6 +312,8 @@ module.exports = {
     getAppointmentByDate,
     getAppointmentByStatus,
     createAppointment,
+    reserveSlot,
+    httpError,
     updateAppointment,
     deleteAppointment
 }

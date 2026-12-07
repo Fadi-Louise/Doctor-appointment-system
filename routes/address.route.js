@@ -13,6 +13,8 @@ const { getAllAddresses,
 // Getting patient validator
 const { AddressValidator } = require("../validators/addressValidator");
 
+const { requireRole } = require("../utils/authMiddleware");
+
 const router = express.Router();
 
 
@@ -28,11 +30,11 @@ router.get("/city/:city", getAddressByCity);
 router.get("/country/:country", getAddressByCountry);
 
 
-// Create, update and delete
-router.post("/", AddressValidator ,createAddress);
+// Create, update and delete (admin only)
+router.post("/", requireRole(), AddressValidator ,createAddress);
 
-router.put("/id/:id", AddressValidator, updateAddress);
+router.put("/id/:id", requireRole(), AddressValidator, updateAddress);
 
-router.delete("/id/:id", deleteAddress);
+router.delete("/id/:id", requireRole(), deleteAddress);
 
 module.exports = router;

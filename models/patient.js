@@ -38,14 +38,16 @@ const Patient = db.define('Patient', {
     allowNull: false,
   },
 
+  // Null for guests who booked without an account; they cannot log in
   password: {
     type: DataTypes.STRING(200),
-    allowNull: false,
+    allowNull: true,
   },
 
+  // Null for guests, who do not give an address when booking
   address_id: {
     type: DataTypes.INTEGER,
-    allowNull: false,
+    allowNull: true,
   },
   
 }, {
@@ -59,7 +61,7 @@ const Patient = db.define('Patient', {
       }
     },
     beforeUpdate: async (patient) => {
-      if (patient.password) {
+      if (patient.changed('password')) {
         const salt = await bcrypt.genSalt();
         patient.password = await bcrypt.hash(patient.password, salt);
       }
@@ -67,6 +69,13 @@ const Patient = db.define('Patient', {
   },
   timestamps: false,
 });
+
+// Never send the password hash in API responses
+Patient.prototype.toJSON = function () {
+  const values = { ...this.get() };
+  delete values.password;
+  return values;
+};
 
 // Establishing the foreign key
 Patient.belongsTo(Address, { foreignKey: 'address_id' });

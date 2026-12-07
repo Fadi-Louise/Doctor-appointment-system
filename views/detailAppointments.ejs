@@ -140,8 +140,9 @@
             <td class="appointments-actions">
               <a href="/api/appointments/update/<%= appointment.id %>"
                 class="btn btn-outline-warning btn-action">Update</a>
-              <a href="/api/appointments/delete/<%= appointment.id %>"
-                class="btn btn-outline-danger btn-action">Delete</a>
+              <form method="post" class="d-inline" action="/api/appointments/delete/<%= appointment.id %>">
+                <button type="submit"
+                class="btn btn-outline-danger btn-action">Delete</button></form>
             </td>
           </tr>
           <% }) %>

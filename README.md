@@ -6,6 +6,9 @@ This is a Node.js project developed by Fadi Louise that provides a RESTful API f
 ## Table of Contents
 
 - [Getting Started](#getting-started)
+- [Authentication and Access Control](#authentication-and-access-control)
+- [User Interface](#user-interface)
+- [Testing](#testing)
 - [Used Technologies and Libraries](#used-technologies-and-libraries)
 - [API Endpoints](#api-endpoints)
   - [Patients](#patients)
@@ -25,16 +28,49 @@ To use this API:
 2. Run `npm install` in the project directory.
 3. Configure environment variables for database and authentication in a `.env` file. Here's an example:
 
+    Copy `.env.example` to `.env` and fill in the values:
+
     ```
-    PORT = your port
-    DB_HOST = your host
-    DB_USER = your user
-    DB_PASS = your password
-    DB_PORT = your db port
-    DB_NAME = your name
+    PORT=3001
+    DB_HOST=localhost
+    DB_USER=your_db_user
+    DB_PASS=your_db_password
+    DB_PORT=3306
+    DB_NAME=doctor_appointments
+    JWT_SECRET=a-long-random-string
+    JWT_EXPIRES_IN=2h
+    ADMIN_EMAIL=admin@example.com
+    ADMIN_PASSWORD_HASH=bcrypt-hash-of-admin-password
     ```
 
-4. Start the server with `npm start`.
+    The server will not start without `JWT_SECRET`. Create the database by importing `db/appointmens_booking.sql`.
+
+4. If your database was created before the public booking feature, run the one-time migration once: `node db/migrate-guest-booking.js`. It adds `doctors.slug` (backfilled from each doctor's name), and makes `patients.password` and `patients.address_id` nullable. It is safe to run again.
+5. Start the server with `npm start`.
+
+## Authentication and Access Control
+
+- Signup and login (`/api/patients/signup`, `/api/patients/login`, `/api/doctors/signup`, `/api/doctors/login`) set an httpOnly `access_token` cookie. API clients can instead send `Authorization: Bearer <token>`.
+- Admin login uses the same login endpoints with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`.
+- Roles:
+  - **Public:** doctor and patient signup and login, doctor directory and search, specialties, addresses, and reviews by doctor.
+  - **Owner or admin:** a patient's or doctor's own account, and appointments or reviews for that user.
+  - **Admin only:** listing all patients, creating patients or doctors, deleting doctors, specialty, address, and doctor-specialty changes, and appointment deletes.
+- Unauthenticated requests get `401`. Requests from the wrong role or a non-owner get `403`.
+- Public booking (`/book/:slug`) needs no account. A guest patient record is created with no password, so guests cannot log in. If the email already belongs to a registered account, the booking is refused with `409` and the person is asked to log in.
+
+## User Interface
+
+- User-facing pages use Bootstrap 5.3.2 through the shared `views/partials/head.ejs` and `views/partials/foot.ejs`. Pass `title` to the head partial to set the page title.
+- Shared styles are in `public/styles/custom.css`. Shared behavior is in `public/scripts/app.js`: while a form submits, its submit button is disabled and shows "Please wait...". Add `data-no-loading` to a form to opt out.
+- Pages converted: doctor dashboard, patient dashboard, public booking and confirmation, QR verification, and the doctor and patient appointment lists. The appointment lists show an empty state when there are no appointments.
+- Admin and CRUD pages (`create*`, `update*`, `detail*`, `header.ejs`, `menu.ejs`) are unchanged and still use Bootstrap 4.
+
+## Testing
+
+- Run `npm test`. It uses Node's built-in test runner (`node:test`, Node 18+), so no extra packages are needed.
+- Tests in `tests/` cover the appointment status rules, WhatsApp phone normalization and links, and JWT token reading and verification. They do not need MySQL.
+- Double-booking and the database-backed flows are not covered by `npm test`. Check them against a running server with the database.
 
 ## Used Technologies and Libraries
 
@@ -52,85 +88,119 @@ The API includes the following endpoints:
 - `/api/patients`: for managing patients
 - `/api/doctors`: for managing doctors
 - `/api/addresses`: for managing addresses
-- `/api/doctor_specialties`: for managing doctor specialties
+- `/api/doctorSpecialties`: for managing doctor specialties
 - `/api/appointments`: for managing appointments
 - `/api/reviews`: for managing reviews
 
+Access levels: "admin" means an admin session or token. "owner" means the patient or doctor whose id is in the path (or body), or an admin. Unauthenticated requests get 401; wrong-user requests get 403. Deletes also accept `POST /.../<delete-path>` for the HTML forms.
+
+### Public Booking
+
+- Booking page: `GET /book/:slug` (public). Each doctor has a slug such as `dr-john-doe` (a `-2`, `-3` suffix is added when the name is taken). Unknown slugs get `404`.
+- Book: `POST /book/:slug` (public) with `first_name`, `last_name`, `email`, `phone_number` (8 digits), `date_of_birth`, `appointment_datetime` (future, local time) and an optional `reason`. The appointment is created as `pending` for the clinic to confirm.
+- Errors: `400` for invalid input (the form is shown again with the values kept), `404` for an unknown doctor, `409` if the slot is taken or the email belongs to a registered account.
+
 ### Patients
 
-- Retrieve All Patients: `GET /api/patients`
-- Retrieve Patient by ID: `GET /api/patients/id/:id`
-- Retrieve Patient by Name: `GET /api/patients/name/:first_name/:last_name`
-- Retrieve Patient by Phone Number: `GET /api/patients/phone/:phone_number`
-- Retrieve Patient by Email: `GET /api/patients/email/:email`
-- Create a New Patient: `POST /api/patients` (Requires PatientValidator middleware)
-- Sign Up: `POST /api/patients/signup` (Requires PatientValidator middleware)
-- Login: `POST /api/patients/login`
-- Update Patient: `PUT /api/patients/account/:id` (Requires authMiddleware and PatientValidator middleware)
-- Delete Patient: `DELETE /api/patients/account/:id`
+- Retrieve All Patients: `GET /api/patients` (admin)
+- Retrieve Patient by ID: `GET /api/patients/id/:id` (owner)
+- Retrieve Patient by Name: `GET /api/patients/name/:first_name/:last_name` (admin)
+- Retrieve Patient by Phone Number: `GET /api/patients/phone/:phone_number` (admin)
+- Retrieve Patient by Email: `GET /api/patients/email/:email` (admin)
+- Create a New Patient: `POST /api/patients/create` (admin, PatientValidator)
+- Sign Up: `POST /api/patients/signup` (public, PatientValidator; requires an existing `address_id`)
+- Login: `POST /api/patients/login` (redirects to the patient dashboard on success)
+- Patient Dashboard: `GET /api/patients/dashboard/:id` (owner patient or admin). Shows upcoming counts, upcoming pending and scheduled appointments with the doctor's name and Update and Send WhatsApp links, and a past and canceled list.
+- Update Patient: `POST /api/patients/updateAccount` (owner, PatientValidator; password must be re-sent)
+- Delete Patient: `DELETE /api/patients/deleteAccount/:id` (owner); returns 409 if the patient has appointments
 
 ### Doctors
 
-- Retrieve All Doctors: `GET /api/doctors`
-- Retrieve Doctor by ID: `GET /api/doctors/account/:id`
-- Retrieve Doctor by Name: `GET /api/doctors/name/:first_name/:last_name`
-- Retrieve Doctor by Phone Number: `GET /api/doctors/phone/:phone_number`
-- Retrieve Doctor by Email: `GET /api/doctors/email/:email`
-- Create a New Doctor: `POST /api/doctors` (Requires DoctorValidator middleware)
-- Update Doctor: `PUT /api/doctors/account/:id` (Requires DoctorValidator middleware)
-- Delete Doctor: `DELETE /api/doctors/account/:id`
+- Retrieve All Doctors: `GET /api/doctors` (public)
+- Retrieve Doctor by ID: `GET /api/doctors/account/:id` (owner)
+- Retrieve Doctor by Name: `GET /api/doctors/name/:first_name/:last_name` (public)
+- Retrieve Doctor by Phone Number: `GET /api/doctors/phone/:phone_number` (public)
+- Retrieve Doctor by Email: `GET /api/doctors/email/:email` (public)
+- Create a New Doctor: `POST /api/doctors/create` (admin, DoctorValidator)
+- Sign Up: `POST /api/doctors/signup` (public, DoctorValidator; requires `clinic_address_id` and `specialty`)
+- Login: `POST /api/doctors/login` (redirects to the doctor dashboard on success)
+- Booking QR: `GET /api/doctors/booking-qr/:id` (owner doctor or admin). Returns a PNG of the `/book/:slug` link to print or share. Add `?format=svg` for SVG.
+- Doctor Dashboard: `GET /api/doctors/dashboard/:id` (owner doctor or admin). Shows today's counts (pending, scheduled, completed, excluding canceled), today's appointments, and the next 20 upcoming pending or scheduled appointments, with Update and Send WhatsApp links.
+- Update Doctor: `PUT /api/doctors/account/:id` (owner, DoctorValidator; password must be re-sent)
+- Delete Doctor: `DELETE /api/doctors/account/:id` (admin); returns 409 if the doctor has appointments
 
 ### Addresses
 
-- Retrieve All Addresses: `GET /api/addresses`
-- Retrieve Address by ID: `GET /api/addresses/id/:id`
-- Retrieve Address by Street: `GET /api/addresses/street/:street`
-- Retrieve Address by City: `GET /api/addresses/city/:city`
-- Retrieve Address by Country: `GET /api/addresses/country/:country`
-- Create a New Address: `POST /api/addresses` (Requires AddressValidator middleware)
-- Update Address: `PUT /api/addresses/id/:id` (Requires AddressValidator middleware)
-- Delete Address: `DELETE /api/addresses/id/:id`
+- Retrieve All Addresses: `GET /api/addresses` (public)
+- Retrieve Address by ID: `GET /api/addresses/id/:id` (public)
+- Retrieve Address by Street: `GET /api/addresses/street/:street_address` (public)
+- Retrieve Address by City: `GET /api/addresses/city/:city` (public)
+- Retrieve Address by Country: `GET /api/addresses/country/:country` (public)
+- Create a New Address: `POST /api/addresses` (admin, AddressValidator)
+- Update Address: `PUT /api/addresses/id/:id` (admin, AddressValidator)
+- Delete Address: `DELETE /api/addresses/id/:id` (admin)
 
 ### Doctor Specialties
 
-- Retrieve All Doctor Specialties: `GET /api/doctor_specialties`
-- Retrieve Doctor Specialty by ID: `GET /api/doctor_specialties/id/:id`
-- Retrieve Doctor Specialty by Doctor ID: `GET /api/doctor_specialties/doctor/:id`
-- Retrieve Doctor Specialty by Specialty ID: `GET /api/doctor_specialties/specialty/:id`
-- Create a New Doctor Specialty: `POST /api/doctor_specialties` (Requires doctor_specialtyValidator middleware)
-- Update Doctor Specialty: `PUT /api/doctor_specialties/id/:id` (Requires doctor_specialtyValidator middleware)
-- Delete Doctor Specialty: `DELETE /api/doctor_specialties/id/:id`
+- Retrieve All Doctor Specialties: `GET /api/doctorSpecialties` (public)
+- Retrieve Doctor Specialty by ID: `GET /api/doctorSpecialties/id/:id` (public)
+- Retrieve Doctor Specialty by Doctor ID: `GET /api/doctorSpecialties/doctor/:doctor_id` (public)
+- Retrieve Doctor Specialty by Specialty ID: `GET /api/doctorSpecialties/specialty/:specialty_id` (public)
+- Create a New Doctor Specialty: `POST /api/doctorSpecialties` (admin)
+- Update Doctor Specialty: `PUT /api/doctorSpecialties/id/:id` (admin)
+- Delete Doctor Specialty: `DELETE /api/doctorSpecialties/id/:id` (admin)
 
 ### Specialties
 
-- Retrieve All Specialties: `GET /api/specialties`
-- Retrieve Specialty by ID: `GET /api/specialties/id/:id`
-- Retrieve Specialty by Name: `GET /api/specialties/name/:name`
-- Create a New Specialty: `POST /api/specialties/create` (Requires SpecialtyValidator middleware)
-- Update Specialty: `PUT /api/specialties/id/:id` (Requires SpecialtyValidator middleware)
-- Delete Specialty: `DELETE /api/specialties/id/:id`
+- Retrieve All Specialties: `GET /api/specialties` (public)
+- Retrieve Specialty by ID: `GET /api/specialties/id/:id` (public)
+- Retrieve Specialty by Name: `GET /api/specialties/name/:name` (public)
+- Create a New Specialty: `POST /api/specialties/create` (admin, SpecialtyValidator)
+- Update Specialty: `PUT /api/specialties/update` (admin, SpecialtyValidator)
+- Delete Specialty: `DELETE /api/specialties/id/:id` (admin)
 
 ### Appointments
 
-- Retrieve All Appointments: `GET /api/appointments`
-- Retrieve Appointment by ID: `GET /api/appointments/id/:id`
-- Retrieve Appointment by Doctor ID: `GET /api/appointments/doctor/:doctor_id`
-- Retrieve Appointment by Patient ID: `GET /api/appointments/patient/:patient_id`
-- Retrieve Appointment by Status: `GET /api/appointments/status/:status`
-- Retrieve Appointment by Date: `GET /api/appointments/date/:appointment_datetime`
-- Create a New Appointment: `POST /api/appointments/create` (Requires AppointmentValidator middleware)
-- Update Appointment: `PUT /api/appointments/id/:id` (Requires AppointmentValidator middleware)
-- Delete Appointment: `DELETE /api/appointments/id/:id`
+- Retrieve All Appointments: `GET /api/appointments` (admin)
+- Retrieve Appointment by ID: `GET /api/appointments/id/:id` (doctor or patient participant)
+- Retrieve Appointment by Doctor ID: `GET /api/appointments/doctor/:doctor_id` (owner doctor)
+- Retrieve Appointment by Patient ID: `GET /api/appointments/patient/:patient_id` (owner patient)
+- Retrieve Appointment by Status: `GET /api/appointments/status/:status` (admin)
+- Retrieve Appointment by Date: `GET /api/appointments/date/:appointment_datetime` (admin)
+- Create a New Appointment (patient): `POST /api/appointments/create` (patient, AppointmentValidator)
+- Create a New Appointment (doctor): `POST /api/appointments/drCreate` (doctor, AppointmentValidator)
+- Update Appointment: `PUT /api/appointments/update` (doctor or patient participant, AppointmentValidator)
+- Delete Appointment: `DELETE /api/appointments/delete/:id` (admin)
+- Send WhatsApp: `GET /api/appointments/whatsapp/:id` (doctor or patient participant). Redirects to a prefilled `wa.me` link for the other participant; the user presses Send in their own WhatsApp. Admins must add `?to=doctor` or `?to=patient`. Each link is logged.
+- WhatsApp log: `GET /api/appointments/notifications` (admin)
+- Check-in QR: `GET /api/appointments/qr/:id` (doctor or patient participant). Returns a PNG of a link to the verify page. Add `?format=svg` for SVG.
+- Verify appointment: `GET /api/appointments/verify/:token` (owner doctor or admin). Shows the appointment details for a signed token. Other doctors and patients get 403; a tampered, wrong-purpose, or expired token gets 400.
+
+WhatsApp notes:
+- Uses the existing `phone_number` of the doctor or patient. No API is called.
+- Set `DEFAULT_COUNTRY_CODE` in `.env` so 8-digit local numbers become international. Numbers that cannot be normalized return 422.
+
+Appointment rules:
+- Statuses: `pending`, `scheduled`, `canceled`, `completed`. New appointments may only be created as `pending` or `scheduled` (default `pending`).
+- Allowed transitions: `pending` → `scheduled` or `canceled`; `scheduled` → `completed` or `canceled`. `completed` and `canceled` are final. Invalid transitions return 409.
+- Patients may only change their own appointment to `canceled` (other status changes return 403). Only doctors and admins can confirm or complete.
+- A doctor cannot have two active (`pending` or `scheduled`) appointments at the same date and time. A conflicting create or update returns 409. Canceled or completed slots are free to rebook.
+- Appointment times are matched exactly to the second; there is no fixed slot length.
+
+QR code notes:
+- Check-in QR codes link to a verify token signed with `JWT_SECRET`. The token has a `purpose` claim, so login tokens cannot be used to verify appointments.
+- A verify token expires when the appointment time passes. After that the verify page returns 400.
+- The QR link uses the request's protocol and host. Behind a reverse proxy, configure the proxy to pass the correct host.
 
 ### Reviews
 
-- Retrieve All Reviews: `GET /api/reviews`
-- Retrieve Review by ID: `GET /api/reviews/:id`
-- Retrieve Reviews by Doctor ID: `GET /api/reviews/doctor/:doctor_id`
-- Retrieve Reviews by Patient ID: `GET /api/reviews/patient/:patient_id`
-- Retrieve Reviews by Doctor ID and Patient ID: `GET /api/reviews/doctor/:doctor_id/patient/:patient_id`
-- Retrieve Reviews by Rating: `GET /api/reviews/rating/:rating`
-- Create a New Review: `POST /api/reviews` (Requires reviewValidator middleware)
-- Update Review: `PUT /api/reviews/id/:id` (Requires reviewValidator middleware)
-- Delete Review: `DELETE /api/reviews/id/:id`
+- Retrieve All Reviews: `GET /api/reviews` (admin)
+- Retrieve Review by ID: `GET /api/reviews/id/:id` (public)
+- Retrieve Reviews by Doctor ID: `GET /api/reviews/doctor/:doctor_id` (public)
+- Retrieve Reviews by Patient ID: `GET /api/reviews/patient/:patient_id` (owner patient)
+- Retrieve Reviews by Doctor ID and Patient ID: `GET /api/reviews/doctor/:doctor_id/patient/:patient_id` (public)
+- Retrieve Reviews by Rating: `GET /api/reviews/rating/:rating` (public)
+- Create a New Review: `POST /api/reviews/createReview` (owner patient, reviewValidator)
+- Update Review: `PUT /api/reviews/id/:id` (review author, reviewValidator)
+- Delete Review: `DELETE /api/reviews/id/:id` (review author)
 

@@ -1,0 +1,22 @@
+// Builds a URL slug such as "dr-jane-doe" from a doctor's name
+const slugify = (text) => text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+// Adds a numeric suffix when the base slug is already taken
+const uniqueSlug = async (base, isTaken) => {
+    let candidate = base;
+    let n = 2;
+    while (await isTaken(candidate)) {
+        candidate = `${base}-${n}`;
+        n += 1;
+    }
+    return candidate;
+};
+
+const doctorSlugBase = (first_name, last_name) => slugify(`dr ${first_name} ${last_name}`) || 'dr';
+
+module.exports = { slugify, uniqueSlug, doctorSlugBase };

@@ -3,6 +3,7 @@ const db = require("../db/configSqlz");
 const bcrypt = require('bcrypt');
 
 const Address = require('./address');
+const { uniqueSlug, doctorSlugBase } = require('../utils/slug');
 
 const Doctor = db.define('Doctor', {
 
@@ -50,6 +51,13 @@ const Doctor = db.define('Doctor', {
     allowNull: false,
   },
 
+  // Public booking URL: /book/:slug. Set once on create so links stay stable.
+  slug: {
+    type: DataTypes.STRING(120),
+    allowNull: true,
+    unique: true,
+  },
+
 },
 
   {
@@ -61,17 +69,27 @@ const Doctor = db.define('Doctor', {
           const salt = await bcrypt.genSalt();
           doctor.password = await bcrypt.hash(doctor.password, salt);
         }
+        if (!doctor.slug) {
+          doctor.slug = await uniqueSlug(doctorSlugBase(doctor.first_name, doctor.last_name),
+            async (candidate) => !!(await Doctor.findOne({ where: { slug: candidate } })));
+        }
       },
       beforeUpdate: async (doctor) => {
-        if (doctor.password) {
+        if (doctor.changed('password')) {
           const salt = await bcrypt.genSalt();
-          patient.password = await bcrypt.hash(doctor.password, salt);
+          doctor.password = await bcrypt.hash(doctor.password, salt);
         }
       }
     },
 
     timestamps: false,
   });
+
+Doctor.prototype.toJSON = function () {
+  const values = { ...this.get() };
+  delete values.password;
+  return values;
+};
 
 // Establishing the foreign keys
 Doctor.belongsTo(Address, { foreignKey: 'clinic_address_id' });

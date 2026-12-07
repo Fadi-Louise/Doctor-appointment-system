@@ -13,6 +13,7 @@ const getAllReviews = async (req, res) => {
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -27,6 +28,7 @@ const getReviewById = async (req, res) => {
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 };
 
@@ -56,6 +58,7 @@ const getReviewsByDoctorId = async (req, res) => {
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 
@@ -85,6 +88,7 @@ const getReviewsByPatientId = async (req, res) => {
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 
@@ -106,6 +110,7 @@ const getReviewsByRating = async (req, res) => {
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 
@@ -119,7 +124,7 @@ const getReviewsByDoctorIdAndPatientId = async (req, res) => {
     const doctor = await Doctor.findByPk(doctor_id);
 
     if (!patient || !doctor) {
-      res.status(404).message({ message: "Patient or doctor not found." });
+      res.status(404).json({ message: "Patient or doctor not found." });
     }
 
     else {
@@ -136,6 +141,7 @@ const getReviewsByDoctorIdAndPatientId = async (req, res) => {
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 
@@ -169,40 +175,35 @@ const createReview = async (req, res) => {
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 
 // Update a review
 const updateReview = async (req, res) => {
-  const id = req.body.id;
+  const id = req.params.id ?? req.body.id;
 
   try {
-    const { patient_id, doctor_id, rating, comment } = req.body;
+    // Doctor and patient stay fixed; only the rating and comment can change
+    const { rating, comment } = req.body;
 
     const review = await Review.findByPk(id);
 
     if (!review) {
-      res.status(404).json({ message: "Review not found." });
+      return res.status(404).json({ message: "Review not found." });
     }
 
-    else {
-      const updatedReview = await review.update({ patient_id, doctor_id, rating, comment });
-
-      if (updatedReview)
-        res.redirect('/api/reviews');
-        // res.status(200).json({
-        //   message: "Review updated.",
-        //   review: updatedReview,
-        // });
-
-      else {
-        res.status(400).json({ message: "Review not updated." });
-      }
-    }
+    await review.update({ rating, comment });
+    res.redirect('/api/reviews');
+    // res.status(200).json({
+    //   message: "Review updated.",
+    //   review: review,
+    // });
   }
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 
@@ -232,6 +233,7 @@ const deleteReview = async (req, res) => {
 
   catch (error) {
     console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
 }
 

@@ -142,8 +142,9 @@
             <td class="patient-actions">
               <a href="/api/doctors/updateDoctor/<%= doctor.id %>"
                 class="btn btn-outline-warning btn-action">Update</a>
-              <a href="/api/doctors/deleteDoctor/<%= doctor.id %>"
-                class="btn btn-outline-danger btn-action">Delete</a>
+              <form method="post" class="d-inline" action="/api/doctors/deleteDoctor/<%= doctor.id %>">
+                <button type="submit"
+                class="btn btn-outline-danger btn-action">Delete</button></form>
             </td>
           </tr>
         <% }) %>
