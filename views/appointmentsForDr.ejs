@@ -41,7 +41,7 @@
                 <td><%= appointment.status %></td>
                 <td><%= appointment.reason %></td>
                 <td class="text-nowrap">
-                  <a href="/api/appointments/updateAppointment/<%= appointment.id %>" class="btn btn-sm btn-outline-warning">Update</a>
+                  <a href="/api/appointments/update/<%= appointment.id %>" class="btn btn-sm btn-outline-warning">Update</a>
                   <a href="/api/appointments/whatsapp/<%= appointment.id %>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success">Send WhatsApp</a>
                 </td>
               </tr>

@@ -86,4 +86,3 @@ router.get("/update/:id", requireAppointmentParticipant, (req, res) => {
 router.delete("/delete/:id", requireRole(), deleteAppointment);
 router.post("/delete/:id", requireRole(), deleteAppointment);
 module.exports = router;
-module.exports = router;

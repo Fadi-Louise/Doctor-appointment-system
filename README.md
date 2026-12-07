@@ -88,7 +88,6 @@ To use this API:
 
 ## Known Limitations
 
-- The appointment list's Update links point to `/api/appointments/updateAppointment/:id`, but the route is `/api/appointments/update/:id`.
 - `routes/appointment.route.js` has a duplicate `module.exports`.
 - `/book/:slug` has no CSRF protection or rate limiting. A `409` on a registered email reveals that an account exists.
 - The WhatsApp default country code (`DEFAULT_COUNTRY_CODE`) must be set for your clinic. Numbers are not checked against WhatsApp.
