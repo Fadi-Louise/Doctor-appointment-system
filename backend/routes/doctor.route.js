@@ -25,14 +25,14 @@ const { DoctorProfileValidator } = require('../validators/doctorValidators');
 
 const router = express.Router();
 
-// Doctor directory is public so patients can find doctors to book
-router.get('/', getAllDoctors);
+// Public directory is served by /api/public/doctors (no contact fields); these return full records
+router.get('/', requireRole(), getAllDoctors);
 router.get('/account/:id', requireOwner(['doctor', idFrom]), getDoctorById);
 router.get('/dashboard/:id', requireOwner(['doctor', idFrom]), getDoctorDashboard);
 router.get('/booking-qr/:id', requireOwner(['doctor', idFrom]), getDoctorBookingQr);
-router.get('/name/:first_name/:last_name', getDoctorByName);
-router.get('/phone/:phone_number', getDoctorByPhoneNumber);
-router.get('/email/:email', getDoctorByEmail);
+router.get('/name/:first_name/:last_name', requireRole(), getDoctorByName);
+router.get('/phone/:phone_number', requireRole(), getDoctorByPhoneNumber);
+router.get('/email/:email', requireRole(), getDoctorByEmail);
 
 // Doctor accounts are created by the creator/admin, so there is no public signup
 // Login

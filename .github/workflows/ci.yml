@@ -55,11 +55,11 @@ jobs:
         run: |
           code=""
           for i in $(seq 1 20); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/doctors || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/public/doctors || true)
             if [ "$code" = "200" ]; then echo "API reachable"; exit 0; fi
             sleep 3
           done
-          echo "Expected 200 from /api/doctors, last got $code"
+          echo "Expected 200 from /api/public/doctors, last got $code"
           docker compose logs --tail=200
           exit 1
 
