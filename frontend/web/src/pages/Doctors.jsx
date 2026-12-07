@@ -1,8 +1,6 @@
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { useApi } from '../api.js';
-
-// Booking happens in the server-rendered app, which already handles appointment rules
-const BOOK_PATH = '/api/doctors';
 
 export default function Doctors() {
   const { t, lang } = useLanguage();
@@ -24,7 +22,7 @@ export default function Doctors() {
           <article key={doctor.id} className="doctor-card">
             <div className="avatar" aria-hidden="true">{doctor.first_name?.[0]}{doctor.last_name?.[0]}</div>
             <h2>{lang === 'ar' ? 'د. ' : 'Dr. '}{doctor.first_name} {doctor.last_name}</h2>
-            <a href={BOOK_PATH} className="btn btn-outline">{t('doctors.book')}</a>
+            <Link to={`/book/${encodeURIComponent(doctor.slug)}`} className="btn btn-outline">{t('doctors.book')}</Link>
           </article>
         ))}
       </div>

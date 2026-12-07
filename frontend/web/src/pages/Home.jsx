@@ -15,7 +15,7 @@ export default function Home() {
           <p className="lead">{t('home.lead')}</p>
           <div className="cta-row">
             <Link to="/doctors" className="btn btn-gold">{t('home.viewDoctors')}</Link>
-            <a href="/api/patients/login" className="btn btn-outline">{t('home.patientSignIn')}</a>
+            <Link to="/login" className="btn btn-outline">{t('home.patientSignIn')}</Link>
           </div>
         </div>
       </section>

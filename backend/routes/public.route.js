@@ -8,7 +8,7 @@ const router = express.Router();
 router.get('/doctors', async (req, res, next) => {
     try {
         const doctors = await Doctor.findAll({
-            attributes: ['id', 'first_name', 'last_name'],
+            attributes: ['id', 'first_name', 'last_name', 'slug'],
             order: [['last_name', 'ASC']],
         });
         res.json(doctors);

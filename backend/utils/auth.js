@@ -54,10 +54,15 @@ function startSession(res, payload) {
   return token;
 }
 
-// React clients send Accept: application/json and get the target path back; HTML forms get a redirect
+// React clients send Accept: application/json; HTML forms do not
+function wantsJson(req) {
+  return (req.headers.accept || '').includes('application/json');
+}
+
+// React clients get the target path back; HTML forms get a redirect
 function finishSession(req, res, payload, redirectTo) {
   startSession(res, payload);
-  if ((req.headers.accept || '').includes('application/json')) {
+  if (wantsJson(req)) {
     return res.json({ role: payload.role, redirect: redirectTo });
   }
   return res.redirect(redirectTo);
@@ -81,5 +86,6 @@ module.exports = {
   readToken,
   startSession,
   finishSession,
+  wantsJson,
   verifyAdminCredentials,
 };

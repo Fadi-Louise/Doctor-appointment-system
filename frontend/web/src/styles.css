@@ -186,6 +186,75 @@ a { color: var(--navy); }
   background: transparent;
 }
 
+button.btn { font: inherit; cursor: pointer; }
+button.btn:disabled { opacity: 0.6; cursor: wait; }
+
+/* Forms and tabs */
+.narrow { max-width: 560px; }
+
+.booking-form {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.booking-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 500;
+  color: var(--navy);
+}
+
+.booking-form input,
+.booking-form textarea {
+  font: inherit;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #d7dbe3;
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink);
+  width: 100%;
+}
+
+.booking-form input:focus,
+.booking-form textarea:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.booking-form .btn { justify-self: start; }
+
+.form-row {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tab {
+  font: inherit;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.tab.active { background: var(--navy); color: var(--gold-light); }
+
+@media (max-width: 600px) {
+  .form-row { grid-template-columns: 1fr; }
+}
+
 /* Cards and lists */
 .chip-list {
   list-style: none;

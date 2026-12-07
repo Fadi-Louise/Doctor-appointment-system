@@ -2,9 +2,8 @@ import { Route, Routes, NavLink } from 'react-router-dom';
 import { useLanguage } from './i18n.jsx';
 import Home from './pages/Home.jsx';
 import Doctors from './pages/Doctors.jsx';
-
-// Sign-in pages still live in the server-rendered app, so they are plain links
-const SIGN_IN_PATH = '/api/patients/login';
+import Booking from './pages/Booking.jsx';
+import Login from './pages/Login.jsx';
 
 export default function App() {
   const { t, lang, toggleLang } = useLanguage();
@@ -17,7 +16,7 @@ export default function App() {
           <nav className="nav-links" aria-label={t('nav.toggle')}>
             <NavLink to="/">{t('nav.home')}</NavLink>
             <NavLink to="/doctors">{t('nav.doctors')}</NavLink>
-            <a href={SIGN_IN_PATH}>{t('nav.signIn')}</a>
+            <NavLink to="/login">{t('nav.signIn')}</NavLink>
             <button type="button" className="lang-toggle" onClick={toggleLang} title={t('lang.switchTitle')}>
               {t('lang.switch')}
             </button>
@@ -29,6 +28,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/doctors" element={<Doctors />} />
+          <Route path="/book/:slug" element={<Booking />} />
+          <Route path="/login" element={<Login />} />
         </Routes>
       </main>
 
