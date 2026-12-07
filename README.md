@@ -45,7 +45,7 @@ To use this API:
     ADMIN_PASSWORD_HASH=bcrypt-hash-of-admin-password
     ```
 
-    The server will not start without `JWT_SECRET`. Create the database by importing `database/appointmens_booking.sql`.
+    The server will not start without `JWT_SECRET`. Create the database by importing `database/appointmens_booking.sql`. Set `DB_SYNC=true` only if you want Sequelize to create missing tables from the models instead (it is off by default, because the SQL dump already defines the schema).
 
 4. If your database was created before the public booking feature, run the one-time migration once from `backend/`: `node db/migrate-guest-booking.js`. It adds `doctors.slug` (backfilled from each doctor's name), and makes `patients.password` and `patients.address_id` nullable. It is safe to run again.
 5. Start the server from `backend/` with `npm start`.

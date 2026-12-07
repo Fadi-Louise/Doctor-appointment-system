@@ -21,8 +21,11 @@ const sequelize = new Sequelize(
   }
 })();
 
-sequelize.sync().then(() => {
-  console.log('Sequelize models synchronized with the database');
-});
+// The schema is provided by database/appointmens_booking.sql, so sync is opt-in.
+if (process.env.DB_SYNC === 'true') {
+  sequelize.sync()
+    .then(() => console.log('Sequelize models synchronized with the database'))
+    .catch((error) => console.error('Sequelize sync failed:', error.message));
+}
 
 module.exports = sequelize;
