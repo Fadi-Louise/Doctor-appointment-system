@@ -32,7 +32,13 @@ const createPatient = async (req, res) => {
     // });
 
     res.status(201).json({ id: patient.id });
- = async (req, res) => {
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+const getAllPatients = async (req, res) => {
   try {
     const patients = await Patient.findAll();
     res.json(patients);
@@ -40,10 +46,6 @@ const createPatient = async (req, res) => {
     console.error(error);
     if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
   }
-};
-
-
-const getAllPatients  }
 };
 
 const getPatientById = async (req, res) => {
