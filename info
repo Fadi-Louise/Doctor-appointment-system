@@ -1,0 +1,12 @@
+Admin info
+Login page: http://localhost:8080/app/login
+Username: admin (the old admin@hospital.local still works)
+Password: MeddF2PKNJXp7. Change it when you can.
+The admin is not in the database, which is why you couldn't find it there. It lives in the root .env as ADMIN_USERNAME, ADMIN_EMAIL and ADMIN_PASSWORD_HASH.
+Doctor logins
+I reset both seeded doctors through the admin password endpoint and confirmed each can sign in:
+
+Doctor	Username	Password
+John Doe	john.doe	PxZRpwPE74Mn
+Alice Smith	alice.smith	iuJ6z7v6jsYX
+New doctors get first.last as their username by default. The admin can edit it, and the email still works for sign-in.
