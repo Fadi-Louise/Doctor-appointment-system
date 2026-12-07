@@ -1,28 +1,28 @@
-<%- include('partials/head', { title: 'Welcome' }) %>
+<%- include('partials/head', { title: t('index.title') }) %>
 
 <section class="container">
   <div class="hero">
-    <p class="eyebrow">Private clinic · Doctor appointments</p>
-    <h1>Welcome to MedSync Clinic</h1>
-    <p class="lead">“The greatest wealth is health.” — Virgil</p>
+    <p class="eyebrow"><%= t('index.eyebrow') %></p>
+    <h1><%= t('index.heading') %></h1>
+    <p class="lead"><%= t('index.quote') %></p>
     <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
-      <a href="/api/patients/signup" class="btn btn-gold btn-lg">Become a patient</a>
+      <a href="/api/patients/signup" class="btn btn-gold btn-lg"><%= t('index.becomePatient') %></a>
     </div>
   </div>
 
   <div class="row g-4 justify-content-center mt-2">
     <div class="col-md-6">
       <div class="card-lux h-100 text-center">
-        <h2 class="h4">Patients</h2>
-        <p class="text-muted">Book a visit with our specialists and manage your appointments.</p>
-        <a href="/api/patients/login" class="btn btn-outline-gold w-100">Patient login</a>
+        <h2 class="h4"><%= t('index.patientsHeading') %></h2>
+        <p class="text-muted"><%= t('index.patientsText') %></p>
+        <a href="/api/patients/login" class="btn btn-outline-gold w-100"><%= t('index.patientLogin') %></a>
       </div>
     </div>
     <div class="col-md-6">
       <div class="card-lux h-100 text-center">
-        <h2 class="h4">Doctors</h2>
-        <p class="text-muted">Doctor accounts are issued by the clinic administration.</p>
-        <a href="/api/doctors/login" class="btn btn-outline-gold w-100">Doctor login</a>
+        <h2 class="h4"><%= t('index.doctorsHeading') %></h2>
+        <p class="text-muted"><%= t('index.doctorsText') %></p>
+        <a href="/api/doctors/login" class="btn btn-outline-gold w-100"><%= t('index.doctorLogin') %></a>
       </div>
     </div>
   </div>

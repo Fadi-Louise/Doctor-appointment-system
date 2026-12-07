@@ -32,6 +32,16 @@ h1, h2, h3, h4, .brand {
   letter-spacing: 0.01em;
 }
 
+[dir="rtl"] body,
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4,
+[dir="rtl"] .brand {
+  font-family: "Cairo", system-ui, "Segoe UI", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+
 h1 { font-weight: 700; font-size: clamp(2rem, 5vw, 3rem); }
 h2 { font-weight: 600; }
 

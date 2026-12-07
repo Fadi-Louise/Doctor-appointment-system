@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "node --test tests/appointmentRules.test.js tests/whatsapp.test.js tests/auth.test.js tests/security.test.js"
+    "test": "node --test tests/appointmentRules.test.js tests/whatsapp.test.js tests/auth.test.js tests/security.test.js tests/i18n.test.js"
   },
   "keywords": [
     "CRUD"

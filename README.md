@@ -72,6 +72,7 @@ To use this API:
 - Shared styles are in `frontend/public/styles/custom.css`. Shared behavior is in `frontend/public/scripts/app.js`: while a form submits, its submit button is disabled and shows "Please wait...". Add `data-no-loading` to a form to opt out.
 - Pages converted: home, patient and doctor login, creator dashboard, doctor dashboard, patient dashboard, public booking and confirmation, QR verification, and the doctor and patient appointment lists. Tables turn into cards on mobile. The appointment lists show an empty state when there are no appointments.
 - Admin and CRUD pages (`create*`, `update*`, `detail*`, `header.ejs`, `menu.ejs`) are unchanged and still use Bootstrap 4.
+- Language: English and Arabic are supported. The public pages (home, login, and the shared nav and footer) are translated. Arabic switches the page to right-to-left with Bootstrap RTL and the Cairo font. Strings live in `backend/locales/en.json` and `backend/locales/ar.json`. The `lang` cookie is set by `GET /lang/:code?next=<local path>` (see `backend/utils/i18n.js`). Other pages are still English.
 
 ## Testing
 

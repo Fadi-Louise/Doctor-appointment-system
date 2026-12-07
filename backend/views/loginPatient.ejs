@@ -1,22 +1,22 @@
-<%- include('partials/head', { title: 'Patient login' }) %>
+<%- include('partials/head', { title: t('login.patientTitle') }) %>
 
 <div class="auth-wrap">
   <div class="card-lux auth-card">
-    <h1>Patient login</h1>
+    <h1><%= t('login.patientTitle') %></h1>
     <form method="POST" action="/api/patients/login">
       <div class="mb-3">
-        <label class="form-label" for="email">Email</label>
+        <label class="form-label" for="email"><%= t('login.email') %></label>
         <input type="email" class="form-control" id="email" name="email" autocomplete="username" required>
       </div>
       <div class="mb-4">
-        <label class="form-label" for="password">Password</label>
+        <label class="form-label" for="password"><%= t('login.password') %></label>
         <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
       </div>
-      <button type="submit" class="btn btn-gold w-100 btn-lg">Sign in</button>
+      <button type="submit" class="btn btn-gold w-100 btn-lg"><%= t('login.submit') %></button>
     </form>
     <div class="login-links text-center">
-      <a href="/api/patients/signup">No account? Sign up as a patient</a>
-      <a href="/api/doctors/login">Doctor? Sign in here</a>
+      <a href="/api/patients/signup"><%= t('login.noAccount') %></a>
+      <a href="/api/doctors/login"><%= t('login.doctorQuestion') %></a>
     </div>
   </div>
 </div>

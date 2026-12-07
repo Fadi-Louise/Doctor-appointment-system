@@ -56,6 +56,11 @@ app.use((req, res, next) => {
     next();
 });
 
+// Language (English or Arabic) for the shared layout, chosen via the /lang/:code toggle
+const { languageMiddleware, setLanguage } = require("./utils/i18n");
+app.use(languageMiddleware);
+app.get('/lang/:code', setLanguage);
+
 // Sign out clears the session cookie
 app.post('/logout', (req, res) => {
     res.clearCookie('access_token', { path: '/' });
