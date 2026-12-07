@@ -1,13 +1,25 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { useApi } from '../api.js';
+import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
+
+const FEATURES = [
+  { key: 'f1', icon: '⏱' },
+  { key: 'f2', icon: '✓' },
+  { key: 'f3', icon: '🔒' },
+];
+
+const STEPS = ['step1', 'step2', 'step3'];
 
 export default function Home() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const specialties = useApi('/api/public/specialties');
   const photos = useApi('/api/public/hospital-photos');
+  const doctors = useApi('/api/public/doctors');
   const gallery = photos.data ?? [];
   const heroPhoto = gallery[0];
+  const doctorList = doctors.data ?? [];
+  const specialtyList = specialties.data ?? [];
 
   return (
     <>
@@ -23,7 +35,78 @@ export default function Home() {
             <Link to="/doctors" className="btn btn-primary btn-lg">{t('home.viewDoctors')}</Link>
             <Link to="/doctors" className="btn btn-secondary btn-lg">{t('home.bookNow')}</Link>
           </div>
+          <ul className="hero-stats">
+            <li><strong>{doctorList.length}</strong><span>{t('home.statDoctors')}</span></li>
+            <li><strong>{specialtyList.length}</strong><span>{t('home.statSpecialties')}</span></li>
+            <li><strong>16</strong><span>{t('home.statSlots')}</span></li>
+          </ul>
         </div>
+      </section>
+
+      <section className="container section">
+        <ul className="feature-grid">
+          {FEATURES.map(({ key, icon }) => (
+            <li key={key} className="card feature-card">
+              <span className="feature-icon" aria-hidden="true">{icon}</span>
+              <h3>{t(`home.${key}Title`)}</h3>
+              <p className="muted">{t(`home.${key}Text`)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {doctorList.length > 0 && (
+        <section className="container section">
+          <div className="section-head">
+            <div>
+              <h2 className="section-title">{t('home.doctorsTitle')}</h2>
+              <p className="section-lead">{t('home.doctorsLead')}</p>
+            </div>
+            <Link to="/doctors" className="text-link">{t('home.viewAll')} →</Link>
+          </div>
+          <div className="doctor-grid">
+            {doctorList.slice(0, 3).map((doctor) => (
+              <article key={doctor.id} className="card doctor-card">
+                <DoctorAvatar doctor={doctor} src={doctor.photo_url} size="lg" />
+                <h3>{doctorName(doctor, lang)}</h3>
+                {doctor.degrees && <p className="doctor-degrees">{doctor.degrees}</p>}
+                <Link to={`/book/${encodeURIComponent(doctor.slug)}`} className="btn btn-primary doctor-card-action">
+                  {t('doctors.book')}
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="steps-band">
+        <div className="container">
+          <h2 className="section-title on-dark">{t('home.stepsTitle')}</h2>
+          <p className="section-lead on-dark">{t('home.stepsLead')}</p>
+          <ol className="steps">
+            {STEPS.map((step, index) => (
+              <li key={step} className="step">
+                <span className="step-number">{index + 1}</span>
+                <h3>{t(`home.${step}Title`)}</h3>
+                <p>{t(`home.${step}Text`)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="container section">
+        <h2 className="section-title">{t('home.specialties')}</h2>
+        {!specialties.loading && specialtyList.length === 0 && (
+          <p className="muted">{t('home.specialtiesEmpty')}</p>
+        )}
+        {specialtyList.length > 0 && (
+          <ul className="specialty-grid">
+            {specialtyList.map((item) => (
+              <li key={item.id} className="card specialty-card">{item.name}</li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {gallery.length > 0 && (
@@ -42,18 +125,13 @@ export default function Home() {
       )}
 
       <section className="container section">
-        <h2 className="section-title">{t('home.specialties')}</h2>
-        {specialties.loading && <p className="muted">{t('doctors.loading')}</p>}
-        {!specialties.loading && (!specialties.data || specialties.data.length === 0) && (
-          <p className="muted">{t('home.specialtiesEmpty')}</p>
-        )}
-        {specialties.data && specialties.data.length > 0 && (
-          <ul className="chip-list">
-            {specialties.data.map((item) => (
-              <li key={item.id} className="chip">{item.name}</li>
-            ))}
-          </ul>
-        )}
+        <div className="cta-band">
+          <div>
+            <h2>{t('home.ctaTitle')}</h2>
+            <p>{t('home.ctaLead')}</p>
+          </div>
+          <Link to="/doctors" className="btn btn-primary btn-lg">{t('home.bookNow')}</Link>
+        </div>
       </section>
     </>
   );
