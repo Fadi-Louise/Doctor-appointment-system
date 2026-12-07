@@ -90,7 +90,7 @@ export default function RecordsPanel({ appointmentId }) {
               <span className="muted">
                 {formatSize(record.size)} · {new Date(record.uploaded_at).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB')}
               </span>
-              <a className="btn btn-outline btn-sm" href={`/api/records/${record.id}/download`}>{t('records.download')}</a>
+              <a className="btn btn-secondary btn-sm" href={`/api/records/${record.id}/download`}>{t('records.download')}</a>
               <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(record.id)}>
                 {t('records.delete')}
               </button>

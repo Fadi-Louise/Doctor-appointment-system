@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
-import { sendJson } from '../api.js';
+import { errorText, sendJson } from '../api.js';
 import RecordsPanel from './RecordsPanel.jsx';
 
 // Mirrors TRANSITIONS in backend/utils/appointmentRules.js; the server enforces it
@@ -29,7 +29,7 @@ export default function AppointmentDetail() {
   const { id } = useParams();
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
-  const [state, setState] = useState({ loading: true, error: false, role: null, appointment: null });
+  const [state, setState] = useState({ loading: true, error: false, appointment: null });
   const [form, setForm] = useState({ status: '', appointment_datetime: '', reason: '' });
   const [feedback, setFeedback] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -45,11 +45,15 @@ export default function AppointmentDetail() {
         return;
       }
       const { role } = await session.json();
+      if (role !== 'doctor') {
+        navigate('/login', { replace: true });
+        return;
+      }
       const response = await fetch(`/api/appointments/id/${id}`, { headers, credentials: 'same-origin' });
       if (!response.ok) throw new Error(`Request failed: ${response.status}`);
       const appointment = await response.json();
       if (!active) return;
-      setState({ loading: false, error: false, role, appointment });
+      setState({ loading: false, error: false, appointment });
       setForm({
         status: appointment.status,
         appointment_datetime: toLocalInput(appointment.appointment_datetime),
@@ -58,21 +62,19 @@ export default function AppointmentDetail() {
     }
 
     load().catch(() => {
-      if (active) setState({ loading: false, error: true, role: null, appointment: null });
+      if (active) setState({ loading: false, error: true, appointment: null });
     });
     return () => {
       active = false;
     };
   }, [id, navigate]);
 
-  if (state.loading) return <p className="container section">{t('dash.loading')}</p>;
+  if (state.loading) return <p className="container section muted">{t('dash.loading')}</p>;
   if (state.error) return <p className="container section alert" role="alert">{t('appt.error')}</p>;
 
-  const { appointment, role } = state;
+  const { appointment } = state;
   const editable = ACTIVE_STATUSES.includes(appointment.status);
-  const isPatient = role === 'patient';
-  // Patients may only cancel; doctors can also move the time and edit the reason
-  const statusOptions = NEXT_STATUSES[appointment.status].filter((status) => !isPatient || status === 'canceled');
+  const statusOptions = NEXT_STATUSES[appointment.status];
 
   const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
 
@@ -85,19 +87,18 @@ export default function AppointmentDetail() {
       id: appointment.id,
       doctor_id: appointment.doctor_id,
       patient_id: appointment.patient_id,
-      appointment_datetime: isPatient || !form.appointment_datetime
+      appointment_datetime: !form.appointment_datetime
         ? appointment.appointment_datetime
         : new Date(form.appointment_datetime).toISOString(),
       status: form.status,
-      reason: !isPatient && form.reason.trim() ? form.reason.trim() : undefined,
+      reason: form.reason.trim() ? form.reason.trim() : undefined,
     };
 
     const result = await sendJson('PUT', '/api/appointments/update', payload);
     setSaving(false);
 
     if (!result.ok) {
-      const message = result.data.error || result.data.errors?.[0]?.msg || t('appt.error');
-      setFeedback({ type: 'error', text: message });
+      setFeedback({ type: 'error', text: errorText(result.data, t('appt.error')) });
       return;
     }
 
@@ -115,8 +116,10 @@ export default function AppointmentDetail() {
 
   return (
     <section className="container section narrow">
-      <Link to="/dashboard" className="back-link">{t('appt.back')}</Link>
-      <h1 className="section-title">{t('appt.title')}</h1>
+      <header className="page-header">
+        <Link to="/dashboard" className="back-link">{t('appt.back')}</Link>
+        <h1>{t('appt.title')}</h1>
+      </header>
 
       <dl className="card appt-details">
         <dt>{t('appt.when')}</dt>
@@ -128,7 +131,7 @@ export default function AppointmentDetail() {
       </dl>
 
       {editable ? (
-        <form className="booking-form" onSubmit={save}>
+        <form className="card booking-form" onSubmit={save}>
           <h2 className="dash-heading">{t('appt.change')}</h2>
           <label>
             {t('appt.status')}
@@ -137,29 +140,25 @@ export default function AppointmentDetail() {
               {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
           </label>
-          {!isPatient && (
-            <>
-              <label>
-                {t('appt.reschedule')}
-                <input type="datetime-local" name="appointment_datetime" value={form.appointment_datetime} onChange={update} />
-              </label>
-              <label>
-                {t('appt.reasonLabel')}
-                <textarea name="reason" rows="3" value={form.reason} onChange={update} />
-              </label>
-            </>
-          )}
+          <label>
+            {t('appt.reschedule')}
+            <input type="datetime-local" name="appointment_datetime" value={form.appointment_datetime} onChange={update} />
+          </label>
+          <label>
+            {t('appt.reasonLabel')}
+            <textarea name="reason" rows="3" value={form.reason} onChange={update} />
+          </label>
           {feedback && (
-            <p className={feedback.type === 'ok' ? 'lead' : 'alert'} role={feedback.type === 'ok' ? 'status' : 'alert'}>
+            <p className={feedback.type === 'ok' ? 'alert alert-success' : 'alert'} role={feedback.type === 'ok' ? 'status' : 'alert'}>
               {feedback.text}
             </p>
           )}
-          <button type="submit" className="btn btn-gold" disabled={saving}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? t('appt.saving') : t('appt.save')}
           </button>
         </form>
       ) : (
-        <p className="muted">{t('appt.final')}</p>
+        <p className="alert">{t('appt.final')}</p>
       )}
 
       <div className="card appt-qr">
@@ -167,7 +166,7 @@ export default function AppointmentDetail() {
         <p className="muted">{t('appt.qrHint')}</p>
       </div>
 
-      {!isPatient && <RecordsPanel appointmentId={appointment.id} />}
+      <RecordsPanel appointmentId={appointment.id} />
     </section>
   );
 }

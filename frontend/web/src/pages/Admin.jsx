@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
-import { sendJson } from '../api.js';
+import { errorText, sendJson } from '../api.js';
+import HospitalPhotosPanel from './HospitalPhotosPanel.jsx';
 
 const EMPTY_DOCTOR = {
   first_name: '',
@@ -13,9 +14,6 @@ const EMPTY_DOCTOR = {
   clinic_address_id: '',
   specialty: '',
 };
-
-// Shows the first validation message when the server sends a list of errors
-const errorMessage = (data, fallback) => data?.error || data?.errors?.[0]?.msg || fallback;
 
 export default function Admin() {
   const { t } = useLanguage();
@@ -45,7 +43,7 @@ export default function Admin() {
       await load();
       return true;
     }
-    setNotice({ type: 'error', text: errorMessage(response.data, t('admin.failed')) });
+    setNotice({ type: 'error', text: errorText(response.data, t('admin.failed')) });
     return false;
   };
 
@@ -55,7 +53,7 @@ export default function Admin() {
     return (
       <section className="container section narrow">
         <p className="alert" role="alert">{t('admin.denied')}</p>
-        <Link to="/login" className="btn btn-outline">{t('nav.signIn')}</Link>
+        <Link to="/login" className="btn btn-secondary">{t('nav.signIn')}</Link>
       </section>
     );
   }
@@ -64,7 +62,7 @@ export default function Admin() {
     return <section className="container section"><p className="alert" role="alert">{t('admin.loadError')}</p></section>;
   }
 
-  const { doctors, patients, appointments, specialties, addresses } = state.data;
+  const { doctors, appointments, specialties, addresses } = state.data;
 
   return (
     <section className="container section">
@@ -77,7 +75,6 @@ export default function Admin() {
 
       <div className="stat-grid">
         <StatCard label={t('admin.statDoctors')} value={doctors.length} />
-        <StatCard label={t('admin.statPatients')} value={patients.length} />
         <StatCard label={t('admin.statAppointments')} value={appointments.length} />
         <StatCard label={t('admin.statClinics')} value={addresses.length} />
       </div>
@@ -136,28 +133,7 @@ export default function Admin() {
         </table>
       </div>
 
-      <h2 className="dash-heading">{t('admin.patientsTitle')}</h2>
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>{t('admin.name')}</th>
-              <th>{t('admin.email')}</th>
-              <th>{t('admin.phone')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {patients.length === 0 && <tr><td colSpan={3} className="empty-cell">{t('admin.noPatients')}</td></tr>}
-            {patients.map((patient) => (
-              <tr key={patient.id}>
-                <td>{patient.first_name} {patient.last_name}</td>
-                <td>{patient.email}</td>
-                <td>{patient.phone_number}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <HospitalPhotosPanel />
 
       <h2 className="dash-heading">{t('admin.appointmentsTitle')}</h2>
       <div className="table-wrap">
@@ -228,7 +204,7 @@ function SpecialtyManager({ specialties, onAdd, onRemove }) {
           pattern="[a-zA-Z][a-zA-Z \-]*"
           required
         />
-        <button type="submit" className="btn btn-sm btn-outline">{t('admin.addSpecialty')}</button>
+        <button type="submit" className="btn btn-sm btn-secondary">{t('admin.addSpecialty')}</button>
       </form>
     </>
   );
@@ -302,7 +278,7 @@ function CreateDoctorForm({ addresses, specialties, onCreate }) {
           </datalist>
         </label>
       </div>
-      <button type="submit" className="btn btn-gold" disabled={submitting}>
+      <button type="submit" className="btn btn-primary" disabled={submitting}>
         {submitting ? t('admin.creating') : t('admin.create')}
       </button>
     </form>
@@ -336,7 +312,7 @@ function DoctorRow({ doctor, onPassword, onRemove }) {
             minLength={8}
             required
           />
-          <button type="submit" className="btn btn-sm btn-outline">{t('admin.setPassword')}</button>
+          <button type="submit" className="btn btn-sm btn-secondary">{t('admin.setPassword')}</button>
         </form>
         <button type="button" className="btn btn-sm btn-danger" onClick={onRemove}>{t('admin.remove')}</button>
       </td>

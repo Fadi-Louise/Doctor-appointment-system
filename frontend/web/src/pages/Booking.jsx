@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
-import { postJson, useApi } from '../api.js';
+import { errorText, postJson, useApi } from '../api.js';
+import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
 
 const EMPTY_FORM = {
   first_name: '',
@@ -30,10 +31,13 @@ export default function Booking() {
   const { slug } = useParams();
   const { t, lang } = useLanguage();
   const doctor = useApi(`/book/${encodeURIComponent(slug)}`);
+  const publicDoctors = useApi('/api/public/doctors');
+  const profile = publicDoctors.data?.find((item) => item.slug === slug);
   const [day, setDay] = useState(todayString);
   const [time, setTime] = useState('');
   const availability = useApi(`/api/public/doctors/${encodeURIComponent(slug)}/availability?date=${day}`);
   const booked = new Set(availability.data?.booked ?? []);
+  const slotsReady = !availability.loading && !availability.error;
   const [form, setForm] = useState(EMPTY_FORM);
   const [status, setStatus] = useState({ submitting: false, error: '', result: null });
 
@@ -52,7 +56,7 @@ export default function Booking() {
       setForm(EMPTY_FORM);
       setTime('');
     } else {
-      setStatus({ submitting: false, error: response.data.error || t('booking.error'), result: null });
+      setStatus({ submitting: false, error: errorText(response.data, t('booking.error')), result: null });
     }
   };
 
@@ -60,11 +64,12 @@ export default function Booking() {
     return <section className="container section"><p className="muted">{t('booking.loading')}</p></section>;
   }
   if (doctor.error || !doctor.data?.doctor) {
-    return <section className="container section"><p className="alert">{t('booking.notFound')}</p></section>;
+    return <section className="container section"><p className="alert" role="alert">{t('booking.notFound')}</p></section>;
   }
 
   const { first_name, last_name } = doctor.data.doctor;
-  const doctorName = `${lang === 'ar' ? 'د. ' : 'Dr. '}${first_name} ${last_name}`;
+  const doctorInfo = { first_name, last_name, ...profile };
+  const doctorLabel = doctorName(doctorInfo, lang);
 
   if (status.result) {
     const { appointment } = status.result;
@@ -73,12 +78,12 @@ export default function Booking() {
       <section className="container section narrow">
         <h1 className="section-title">{t('booking.thanks')}</h1>
         <p className="lead">
-          {t('booking.received')} {doctorName} {t('booking.at')} <strong>{when}</strong>.
+          {t('booking.received')} {doctorLabel} {t('booking.at')} <strong>{when}</strong>.
         </p>
         <p className="muted">
           {t('booking.status')}: <strong>{appointment.status}</strong> · {t('booking.reference')} #{appointment.id}
         </p>
-        <button type="button" className="btn btn-outline" onClick={() => setStatus({ submitting: false, error: '', result: null })}>
+        <button type="button" className="btn btn-secondary" onClick={() => setStatus({ submitting: false, error: '', result: null })}>
           {t('booking.another')}
         </button>
       </section>
@@ -87,8 +92,19 @@ export default function Booking() {
 
   return (
     <section className="container section narrow">
-      <h1 className="section-title">{t('booking.title')}</h1>
-      <p className="lead">{doctorName}. {t('booking.lead')}</p>
+      <div className="card doctor-header">
+        <DoctorAvatar doctor={doctorInfo} src={profile?.photo_url} size="xl" />
+        <div className="doctor-header-body">
+          <h1>{doctorLabel}</h1>
+          {profile?.degrees && <p className="doctor-degrees">{profile.degrees}</p>}
+          {profile?.bio && <p className="doctor-bio">{profile.bio}</p>}
+        </div>
+      </div>
+
+      <header className="page-header">
+        <h2>{t('booking.title')}</h2>
+        <p className="lead">{t('booking.lead')}</p>
+      </header>
 
       {status.error && <p className="alert" role="alert">{status.error}</p>}
 
@@ -122,11 +138,13 @@ export default function Booking() {
             {t('booking.when')}
             <input type="date" min={todayString()} value={day} onChange={(e) => { setDay(e.target.value); setTime(''); }} required />
           </label>
+          {availability.loading && <p className="muted small" role="status">{t('booking.checking')}</p>}
+          {availability.error && <p className="alert" role="alert">{t('booking.availabilityError')}</p>}
           <div className="slot-grid" role="group" aria-label={t('booking.when')}>
             {TIMES.map((slot) => {
-              const taken = booked.has(slot);
+              const taken = slotsReady && booked.has(slot);
               const past = day === todayString() && slot <= nowTime();
-              const disabled = taken || past;
+              const disabled = !slotsReady || taken || past;
               const classes = ['slot', taken && 'slot-taken', time === slot && 'slot-selected'].filter(Boolean).join(' ');
               return (
                 <button
@@ -137,7 +155,7 @@ export default function Booking() {
                   aria-pressed={time === slot}
                   onClick={() => setTime(slot)}
                 >
-                  {slot}
+                  <span className="slot-time">{slot}</span>
                   {taken && <span className="slot-tag">{t('booking.slotTaken')}</span>}
                 </button>
               );
@@ -153,7 +171,7 @@ export default function Booking() {
           {t('booking.reason')}
           <textarea name="reason" rows="3" value={form.reason} onChange={update} />
         </label>
-        <button type="submit" className="btn btn-gold" disabled={status.submitting}>
+        <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={status.submitting}>
           {status.submitting ? t('booking.submitting') : t('booking.submit')}
         </button>
       </form>

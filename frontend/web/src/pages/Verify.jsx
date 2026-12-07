@@ -46,8 +46,10 @@ export default function Verify() {
 
   return (
     <section className="container section narrow">
-      <h1 className="section-title">{t('verify.title')}</h1>
-      <p className="muted">{t('verify.lead')}</p>
+      <header className="page-header">
+        <h1>{t('verify.title')}</h1>
+        <p className="lead">{t('verify.lead')}</p>
+      </header>
       <dl className="card appt-details">
         <dt>{t('verify.patient')}</dt>
         <dd>{name(patient)}</dd>

@@ -1,6 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
 import { useApi } from '../api.js';
+import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
+
+const BIO_LIMIT = 140;
+
+function shortBio(bio) {
+  if (!bio) return '';
+  return bio.length > BIO_LIMIT ? `${bio.slice(0, BIO_LIMIT).trimEnd()}…` : bio;
+}
 
 export default function Doctors() {
   const { t, lang } = useLanguage();
@@ -8,21 +16,27 @@ export default function Doctors() {
 
   return (
     <section className="container section">
-      <h1 className="section-title">{t('doctors.title')}</h1>
-      <p className="lead">{t('doctors.lead')}</p>
+      <header className="page-header">
+        <h1>{t('doctors.title')}</h1>
+        <p className="lead">{t('doctors.lead')}</p>
+      </header>
 
       {doctors.loading && <p className="muted">{t('doctors.loading')}</p>}
-      {doctors.error && <p className="alert">{t('doctors.error')}</p>}
+      {doctors.error && <p className="alert" role="alert">{t('doctors.error')}</p>}
       {!doctors.loading && !doctors.error && doctors.data?.length === 0 && (
         <p className="muted">{t('doctors.empty')}</p>
       )}
 
       <div className="doctor-grid">
         {doctors.data?.map((doctor) => (
-          <article key={doctor.id} className="doctor-card">
-            <div className="avatar" aria-hidden="true">{doctor.first_name?.[0]}{doctor.last_name?.[0]}</div>
-            <h2>{lang === 'ar' ? 'د. ' : 'Dr. '}{doctor.first_name} {doctor.last_name}</h2>
-            <Link to={`/book/${encodeURIComponent(doctor.slug)}`} className="btn btn-outline">{t('doctors.book')}</Link>
+          <article key={doctor.id} className="card doctor-card">
+            <DoctorAvatar doctor={doctor} src={doctor.photo_url} size="lg" />
+            <h2>{doctorName(doctor, lang)}</h2>
+            {doctor.degrees && <p className="doctor-degrees">{doctor.degrees}</p>}
+            {doctor.bio && <p className="doctor-bio">{shortBio(doctor.bio)}</p>}
+            <Link to={`/book/${encodeURIComponent(doctor.slug)}`} className="btn btn-primary doctor-card-action">
+              {t('doctors.book')}
+            </Link>
           </article>
         ))}
       </div>

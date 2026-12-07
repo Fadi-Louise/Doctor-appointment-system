@@ -25,12 +25,14 @@ export default function Login() {
 
   return (
     <section className="container section narrow">
-      <h1 className="section-title">{t('login.title')}</h1>
-      <p className="lead">{t('login.lead')}</p>
+      <header className="page-header">
+        <h1>{t('login.title')}</h1>
+        <p className="lead">{t('login.lead')}</p>
+      </header>
 
       {status.error && <p className="alert" role="alert">{t('login.error')}</p>}
 
-      <form className="booking-form" onSubmit={submit}>
+      <form className="card booking-form" onSubmit={submit}>
         <label>
           {t('login.email')}
           <input type="email" name="email" autoComplete="username" value={form.email} onChange={update} required />
@@ -39,7 +41,7 @@ export default function Login() {
           {t('login.password')}
           <input type="password" name="password" autoComplete="current-password" value={form.password} onChange={update} required />
         </label>
-        <button type="submit" className="btn btn-gold" disabled={status.submitting}>
+        <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={status.submitting}>
           {status.submitting ? t('login.submitting') : t('login.submit')}
         </button>
       </form>

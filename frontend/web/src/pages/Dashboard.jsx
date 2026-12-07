@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../i18n.jsx';
-
-const DASHBOARD_PATHS = {
-  patient: '/api/patients/dashboard/',
-  doctor: '/api/doctors/dashboard/',
-};
+import DoctorProfile from './DoctorProfile.jsx';
 
 function formatDateTime(value, lang) {
   return new Date(value).toLocaleString(lang === 'ar' ? 'ar' : 'en-GB');
@@ -50,29 +46,6 @@ function AppointmentTable({ headers, rows, empty }) {
   );
 }
 
-function PatientView({ data, t, lang }) {
-  const rows = (list) => list.map((a) => ({
-    key: a.id,
-    cells: [<Link to={`/appointments/${a.id}`}>{formatDateTime(a.appointment_datetime, lang)}</Link>, a.doctor ? `Dr. ${fullName(a.doctor)}` : '-', a.status, a.reason || '-'],
-  }));
-  const headers = [t('dash.when'), t('dash.doctor'), t('dash.status'), t('dash.reason')];
-
-  return (
-    <>
-      <div className="stat-grid">
-        <Stat value={data.stats.upcoming} label={t('dash.upcoming')} />
-        <Stat value={data.stats.pending} label={t('dash.awaiting')} tone="text-warning" />
-        <Stat value={data.stats.scheduled} label={t('dash.scheduled')} tone="text-primary" />
-        <Stat value={data.stats.completed} label={t('dash.completed')} tone="text-success" />
-      </div>
-      <h2 className="dash-heading">{t('dash.upcomingList')}</h2>
-      <AppointmentTable headers={headers} rows={rows(data.upcoming)} empty={t('dash.noUpcoming')} />
-      <h2 className="dash-heading">{t('dash.pastList')}</h2>
-      <AppointmentTable headers={headers} rows={rows(data.past)} empty={t('dash.noPast')} />
-    </>
-  );
-}
-
 function DoctorView({ data, t, lang }) {
   const { doctor } = data;
   const patientCells = (a, withDate) => [
@@ -84,12 +57,14 @@ function DoctorView({ data, t, lang }) {
 
   return (
     <>
+      <DoctorProfile doctorId={doctor.id} />
+
       <div className="card qr-card">
         <img src={`/api/doctors/booking-qr/${doctor.id}`} alt={t('dash.qrAlt')} width="160" height="160" />
         <div>
           <h2 className="dash-heading">{t('dash.qrTitle')}</h2>
           <p>{t('dash.qrLead')} <Link to={`/book/${doctor.slug}`}>/book/{doctor.slug}</Link></p>
-          <a href={`/api/doctors/booking-qr/${doctor.id}?format=svg`} className="btn btn-outline" download>{t('dash.downloadSvg')}</a>
+          <a href={`/api/doctors/booking-qr/${doctor.id}?format=svg`} className="btn btn-secondary" download>{t('dash.downloadSvg')}</a>
         </div>
       </div>
 
@@ -119,7 +94,7 @@ function DoctorView({ data, t, lang }) {
 export default function Dashboard() {
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
-  const [state, setState] = useState({ loading: true, error: false, role: null, data: null });
+  const [state, setState] = useState({ loading: true, error: false, data: null });
 
   useEffect(() => {
     let active = true;
@@ -131,49 +106,34 @@ export default function Dashboard() {
         return;
       }
       const { role, id } = await session.json();
-      if (!DASHBOARD_PATHS[role]) {
+      if (role !== 'doctor') {
         navigate('/login', { replace: true });
         return;
       }
-      const response = await fetch(`${DASHBOARD_PATHS[role]}${id}`, { headers: { Accept: 'application/json' } });
+      const response = await fetch(`/api/doctors/dashboard/${id}`, { headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error(`Request failed: ${response.status}`);
       const data = await response.json();
-      if (active) setState({ loading: false, error: false, role, data });
+      if (active) setState({ loading: false, error: false, data });
     }
 
     load().catch(() => {
-      if (active) setState({ loading: false, error: true, role: null, data: null });
+      if (active) setState({ loading: false, error: true, data: null });
     });
     return () => {
       active = false;
     };
   }, [navigate]);
 
-  const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
-    navigate('/login', { replace: true });
-  };
-
-  if (state.loading) return <p className="container section">{t('dash.loading')}</p>;
+  if (state.loading) return <p className="container section muted">{t('dash.loading')}</p>;
   if (state.error) return <p className="container section alert" role="alert">{t('dash.error')}</p>;
 
   return (
     <section className="container section">
-      <div className="dash-header">
-        <h1 className="section-title">
-          {state.role === 'doctor'
-            ? `${t('dash.welcomeDoctor')} ${fullName(state.data.doctor)}`
-            : `${t('dash.welcome')} ${fullName(state.data.patient)}`}
-        </h1>
-        <div className="dash-actions">
-          {state.role === 'patient' && <Link to="/doctors" className="btn btn-gold">{t('dash.bookAppointment')}</Link>}
-          <button type="button" className="btn btn-outline" onClick={logout}>{t('dash.signOut')}</button>
-        </div>
-      </div>
+      <header className="page-header">
+        <h1>{`${t('dash.welcomeDoctor')} ${fullName(state.data.doctor)}`}</h1>
+      </header>
 
-      {state.role === 'doctor'
-        ? <DoctorView data={state.data} t={t} lang={lang} />
-        : <PatientView data={state.data} t={t} lang={lang} />}
+      <DoctorView data={state.data} t={t} lang={lang} />
     </section>
   );
 }
