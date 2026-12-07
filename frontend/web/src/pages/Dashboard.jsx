@@ -58,6 +58,8 @@ function DoctorView({ data, t, lang, onDecide, busyId }) {
         <button type="button" className="btn btn-primary btn-sm" disabled={busyId === a.id} onClick={() => onDecide(a.id, 'accept')}>{t('dash.accept')}</button>
         <button type="button" className="btn btn-danger btn-sm" disabled={busyId === a.id} onClick={() => onDecide(a.id, 'decline')}>{t('dash.decline')}</button>
       </div>
+    ) : a.status === 'scheduled' ? (
+      <a className="btn btn-secondary btn-sm" href={`/api/appointments/whatsapp/${a.id}`} target="_blank" rel="noopener">{t('dash.notifyWhatsapp')}</a>
     ) : '-',
   ];
 
@@ -103,6 +105,7 @@ export default function Dashboard() {
   const [state, setState] = useState({ loading: true, error: false, data: null });
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState(false);
+  const [notice, setNotice] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -146,6 +149,8 @@ export default function Dashboard() {
       if (!response.ok) throw new Error(`Request failed: ${response.status}`);
       const refresh = await fetch(`/api/doctors/dashboard/${state.data.doctor.id}`, { headers: { Accept: 'application/json' } });
       if (!refresh.ok) throw new Error(`Request failed: ${refresh.status}`);
+      const target = [...state.data.todayAppointments, ...state.data.upcoming].find((a) => a.id === appointmentId);
+      setNotice({ id: appointmentId, decision, name: target ? fullName(target.patient) : '' });
       setState({ loading: false, error: false, data: await refresh.json() });
     } catch {
       setActionError(true);
@@ -164,6 +169,12 @@ export default function Dashboard() {
       </header>
 
       {actionError && <p className="alert" role="alert">{t('dash.decisionFailed')}</p>}
+      {notice && (
+        <div className="card notice-card">
+          <p>{t(notice.decision === 'accept' ? 'dash.acceptedNotice' : 'dash.declinedNotice')} <strong>{notice.name}</strong></p>
+          <a className="btn btn-secondary btn-sm" href={`/api/appointments/whatsapp/${notice.id}`} target="_blank" rel="noopener">{t('dash.notifyWhatsapp')}</a>
+        </div>
+      )}
       <DoctorView data={state.data} t={t} lang={lang} onDecide={decide} busyId={busyId} />
     </section>
   );

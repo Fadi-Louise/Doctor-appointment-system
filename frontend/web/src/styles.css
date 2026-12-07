@@ -373,6 +373,17 @@ a { color: var(--navy); }
   font-size: 0.9rem;
 }
 
+.notice-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.notice-card p { margin: 0; }
+
 .decision-actions {
   display: flex;
   gap: 0.4rem;
