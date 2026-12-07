@@ -21,20 +21,9 @@ router.get('/', getAllSpecialties);
 router.get('/id/:id', getSpecialtyById);
 router.get('/name/:name', getSpecialtyByName);
 
-// Create , update, delete specialty (admin only)
+// Create, update and delete specialty (admin only); all responses are JSON
 router.post('/create/', requireRole(), SpecialtyValidator ,createSpecialty);
-router.get('/create/', requireRole(), (req, res) => {
-    res.render('createSpecialty');
-});
-
 router.put('/update', requireRole(), SpecialtyValidator ,updateSpecialty);
-router.post('/update', requireRole(), SpecialtyValidator ,updateSpecialty);
-router.get('/update/:id', requireRole(), (req, res) => {
-    res.render('updateSpecialty', {id: req.params.id});
-});
 router.delete('/id/:id', requireRole(), deleteSpecialty);
-router.post('/deleteSpecialty/:id', requireRole(), deleteSpecialty);
-// Create, update, delete specialty
-module.exports = router;
-// Create, update, delete specialty
+
 module.exports = router;

@@ -2,9 +2,8 @@ const Specialty = require('../models/specialty');
 
 const getAllSpecialties = async (req, res) => {
     try {
-      const specialties = await Specialty.findAll();
-    //   res.status(200).json(specialties);
-    res.render('detailSpecialties', {specialties: specialties});
+      const specialties = await Specialty.findAll({ order: [['name', 'ASC']] });
+      res.status(200).json(specialties);
     } catch (error) {
       console.error(error);
       if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
@@ -46,14 +45,15 @@ const getSpecialtyByName = async (req, res) => {
 }
 
 const createSpecialty = async (req, res) => {
-    const name = req.body.name;
-    
+    const name = req.body.name.trim();
+
     try {
-        const createdSpecialty = await Specialty.create({name: name});
-        res.redirect('/api/specialties');
-        // res.status(201).json({
-        //     message:"Specialty created successfully",
-        //     createdSpecialty: createdSpecialty.toJSON()});
+        const existing = await Specialty.findOne({ where: { name } });
+        if (existing) {
+            return res.status(409).json({ error: 'Specialty already exists' });
+        }
+        const createdSpecialty = await Specialty.create({ name });
+        res.status(201).json(createdSpecialty.toJSON());
     }
     catch (error) {
         console.error(error);
@@ -68,11 +68,8 @@ const updateSpecialty = async (req, res) => {
         const updatedSpecialty = await Specialty.findByPk(id);
         if (updatedSpecialty) {
             updatedSpecialty.name = name;
-            updatedSpecialty.save();
-            // res.status(200).json({
-            //     message:"Specialty updated successfully",
-            //     updatedSpecialty: updatedSpecialty.toJSON()});
-            res.redirect('/api/specialties');
+            await updatedSpecialty.save();
+            res.status(200).json(updatedSpecialty.toJSON());
         }
         else {
             return res.status(404).json({ message: 'Specialty not found' });
@@ -93,12 +90,8 @@ const deleteSpecialty = async (req, res) => {
           return res.status(404).json({ error: 'Specialty not found' });
         }
         else{
-             await specialty.destroy();
-            // res.status(200).json({
-            //     message: 'Specialty deleted successfully',
-            //     deletedSpecialty: deletedSpecialty.toJSON(),
-            // });
-            res.redirect('/api/specialties');
+            await specialty.destroy();
+            res.status(200).json({ message: 'Specialty deleted successfully' });
         }    
       } catch (error) {
         console.error(error);

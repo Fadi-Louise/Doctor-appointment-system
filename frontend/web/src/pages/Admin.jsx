@@ -90,12 +90,14 @@ export default function Admin() {
         />
 
         <div className="card">
-          <h2>{t('admin.specialtiesTitle')}</h2>
-          {specialties.length ? (
-            <ul className="chip-list">
-              {specialties.map((item) => <li key={item.id}>{item.name}</li>)}
-            </ul>
-          ) : <p className="muted">{t('admin.noSpecialties')}</p>}
+          <SpecialtyManager
+            specialties={specialties}
+            onAdd={(name) => run('POST', '/api/specialties/create/', { name }, 'admin.specialtyAdded')}
+            onRemove={(item) => {
+              if (!window.confirm(t('admin.confirmRemoveSpecialty'))) return;
+              run('DELETE', `/api/specialties/id/${item.id}`, undefined, 'admin.specialtyRemoved');
+            }}
+          />
 
           <h2>{t('admin.clinicsTitle')}</h2>
           {addresses.length ? (
@@ -191,6 +193,44 @@ function StatCard({ label, value }) {
       <span className="stat-value">{value}</span>
       <span>{label}</span>
     </div>
+  );
+}
+
+function SpecialtyManager({ specialties, onAdd, onRemove }) {
+  const { t } = useLanguage();
+  const [name, setName] = useState('');
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (await onAdd(name.trim())) setName('');
+  };
+
+  return (
+    <>
+      <h2>{t('admin.specialtiesTitle')}</h2>
+      {specialties.length ? (
+        <ul className="chip-list">
+          {specialties.map((item) => (
+            <li key={item.id}>
+              {item.name}{' '}
+              <button type="button" className="chip-remove" aria-label={`${t('admin.remove')} ${item.name}`} onClick={() => onRemove(item)}>×</button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="muted">{t('admin.noSpecialties')}</p>}
+      <form className="admin-inline" onSubmit={submit}>
+        <input
+          aria-label={t('admin.specialtyName')}
+          placeholder={t('admin.specialtyName')}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          minLength={3}
+          pattern="[a-zA-Z][a-zA-Z \-]*"
+          required
+        />
+        <button type="submit" className="btn btn-sm btn-outline">{t('admin.addSpecialty')}</button>
+      </form>
+    </>
   );
 }
 
