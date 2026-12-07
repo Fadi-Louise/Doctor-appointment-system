@@ -1,3 +1,6 @@
+# Shown as one project in Docker Desktop; open the app at http://localhost:8080/app
+name: medsync-hospital
+
 services:
   mysql:
     image: mysql:8.0

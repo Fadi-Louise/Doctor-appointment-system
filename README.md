@@ -101,8 +101,8 @@ Run it:
    - `DB_PASS` (password for the app MySQL user)
    - `JWT_SECRET` (32+ characters)
    - Optional: `DB_USER` (default `appuser`), `HTTP_PORT`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `DEFAULT_COUNTRY_CODE`
-2. Run `docker compose up -d --build`.
-3. Open `http://localhost:8080`.
+2. Run `docker compose up -d --build`. The project is named `medsync-hospital`, so it appears as one group in Docker Desktop. A local `.env` with working values is git-ignored.
+3. Open `http://localhost:8080/app` (admin login: `ADMIN_EMAIL` and the password you hashed into `ADMIN_PASSWORD_HASH`).
 4. Stop with `docker compose down`. Add `-v` to also delete the MySQL volume, which makes the next start re-import the dump.
 
 Notes:
@@ -116,7 +116,7 @@ Notes:
 `.github/workflows/ci.yml` runs on pushes to `main`, on pull requests, and manually:
 
 1. **test**: `npm ci` and `npm test` in `backend/`.
-2. **smoke** (after test): builds and starts the compose stack, checks that `/api/doctors` returns 200 through nginx and that static assets are served, then runs `docker compose down -v`.
+2. **smoke** (after test): builds and starts the compose stack, checks that `/api/public/doctors` returns 200 through nginx and that static assets are served, then runs `docker compose down -v`.
 3. **publish** (`main` pushes only, after both jobs pass): builds and pushes `ghcr.io/<owner>/<repo>/backend` (from `backend/`) and `.../frontend` (from `frontend/`), tagged with the commit SHA and `latest`. It uses the built-in `GITHUB_TOKEN`, so no extra secret is needed. The package must be visible to the deployment target.
 
 ## Used Technologies and Libraries
