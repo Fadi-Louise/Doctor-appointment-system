@@ -53,7 +53,7 @@ To use this API:
 ## Authentication and Access Control
 
 - Patient signup and login (`/api/patients/signup`, `/api/patients/login`) and doctor login (`/api/doctors/login`) set an httpOnly `access_token` cookie. Doctors cannot sign up; their accounts are created by the creator. API clients can instead send `Authorization: Bearer <token>`.
-- Admin login uses the same login endpoints with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/admin`.
+- Admin login uses the same login endpoints with `ADMIN_EMAIL` and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the creator dashboard at `/admin`. The dashboard is not linked from the navigation; the creator opens `/admin` directly.
 - Creator dashboard (`/admin`, admin only): add doctor accounts with a temporary password, reset a doctor's password, remove doctors, and view and remove patients, appointments and specialties.
 - Roles:
   - **Public:** patient signup and login, doctor login, doctor directory and search, specialties, addresses, and reviews by doctor.
@@ -73,6 +73,8 @@ To use this API:
 - Pages converted: home, patient and doctor login, creator dashboard, doctor dashboard, patient dashboard, public booking and confirmation, QR verification, and the doctor and patient appointment lists. Tables turn into cards on mobile. The appointment lists show an empty state when there are no appointments.
 - Admin and CRUD pages (`create*`, `update*`, `detail*`, `header.ejs`, `menu.ejs`) are unchanged and still use Bootstrap 4.
 - Language: English and Arabic are supported. The public pages (home, login, and the shared nav and footer) are translated. Arabic switches the page to right-to-left with Bootstrap RTL and the Cairo font. Strings live in `backend/locales/en.json` and `backend/locales/ar.json`. The `lang` cookie is set by `GET /lang/:code?next=<local path>` (see `backend/utils/i18n.js`). Other pages are still English.
+- Luxury React frontend: `frontend/web/` (React 18 + Vite + react-router) is served at `/app/` beside the server-rendered pages. It has its own English/Arabic switch and is mobile-friendly. It reads only the public JSON endpoints `GET /api/public/doctors` (id and name only) and `GET /api/public/specialties`.
+- Develop the React app with `npm install` then `npm run dev` in `frontend/web/` (Vite proxies `/api` to `localhost:3001`). Build with `npm run build`. The Docker frontend image builds it in a first stage and copies `dist` to `/usr/share/nginx/html/app/`.
 
 ## Testing
 

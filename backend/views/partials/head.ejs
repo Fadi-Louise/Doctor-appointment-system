@@ -31,9 +31,7 @@
           <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
             <li class="nav-item"><a class="nav-link" href="/api/doctors"><%= t('nav.doctors') %></a></li>
             <li class="nav-item"><a class="nav-link" href="/api/specialties"><%= t('nav.specialties') %></a></li>
-            <% if (locals.user && user.role === 'admin') { %>
-              <li class="nav-item"><a class="nav-link" href="/admin">Creator dashboard</a></li>
-            <% } else if (locals.user && user.role === 'doctor') { %>
+            <% if (locals.user && user.role === 'doctor') { %>
               <li class="nav-item"><a class="nav-link" href="/api/doctors/dashboard/<%= user.id %>"><%= t('nav.myDashboard') %></a></li>
             <% } else if (locals.user && user.role === 'patient') { %>
               <li class="nav-item"><a class="nav-link" href="/api/patients/dashboard/<%= user.id %>"><%= t('nav.myDashboard') %></a></li>

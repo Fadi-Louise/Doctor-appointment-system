@@ -30,6 +30,12 @@ jobs:
         env:
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
 
+      - name: Build React frontend
+        run: |
+          npm ci
+          npm run build
+        working-directory: frontend/web
+
   smoke:
     name: Docker compose smoke test
     runs-on: ubuntu-latest
@@ -59,6 +65,9 @@ jobs:
 
       - name: Check static assets are served by nginx
         run: curl -sf -o /dev/null http://localhost:8080/styles/custom.css
+
+      - name: Check React app is served under /app
+        run: curl -sf http://localhost:8080/app/ | grep -q '<div id="root"'
 
       - name: Tear down
         if: always()
