@@ -504,15 +504,31 @@ a { color: var(--navy); }
   object-fit: cover;
   object-position: center 10%;
   will-change: transform;
-  animation: hero-image-slide-ltr 5s ease-in-out infinite alternate;
+  animation: hero-image-slide-ltr 10s linear infinite;
 }
 @keyframes hero-image-slide-ltr {
-  from { transform: translateX(-3%); }
-  to { transform: translateX(3%); }
+  0% {
+    transform: translate3d(-3%, 0, 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  7.5% { transform: translate3d(3%, 0, 0); }
+  50% {
+    transform: translate3d(3%, 0, 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  57.5%, 100% { transform: translate3d(-3%, 0, 0); }
 }
 @keyframes hero-image-slide-rtl {
-  from { transform: translateX(3%); }
-  to { transform: translateX(-3%); }
+  0% {
+    transform: translate3d(3%, 0, 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  7.5% { transform: translate3d(-3%, 0, 0); }
+  50% {
+    transform: translate3d(-3%, 0, 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  57.5%, 100% { transform: translate3d(3%, 0, 0); }
 }
 .hero-photo::before {
   content: "";
@@ -525,7 +541,6 @@ a { color: var(--navy); }
   pointer-events: none;
   opacity: 0;
   background: linear-gradient(90deg, transparent, rgba(233, 215, 166, 0.24), transparent);
-  filter: blur(0.75rem);
   transform: skewX(-18deg);
   animation: hero-light-sweep 12s ease-in-out infinite;
 }
@@ -539,26 +554,21 @@ a { color: var(--navy); }
   aspect-ratio: 1;
   border-radius: 50%;
   pointer-events: none;
+  opacity: 0.62;
   background: radial-gradient(circle, rgba(233, 215, 166, 0.15), rgba(233, 215, 166, 0.05) 38%, transparent 72%);
-  filter: blur(1rem);
-  animation: hero-ambient-orbit 6s ease-in-out infinite alternate;
 }
 @keyframes hero-light-sweep {
   0%, 62% { opacity: 0; transform: translateX(-120%) skewX(-18deg); }
   67% { opacity: 0.4; }
   82%, 100% { opacity: 0; transform: translateX(470%) skewX(-18deg); }
 }
-@keyframes hero-ambient-orbit {
-  from { opacity: 0.45; transform: translate3d(-3%, 0, 0) scale(0.94); }
-  to { opacity: 0.8; transform: translate3d(3%, 5%, 0) scale(1.08); }
-}
 @keyframes hero-copy-arrive {
-  from { opacity: 0; transform: translateY(1rem) scale(0.99); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 1rem, 0) scale(0.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes hero-stat-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-0.3rem); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -0.3rem, 0); }
 }
 .hero-photo-shade {
   z-index: -1;
@@ -574,16 +584,12 @@ a { color: var(--navy); }
   width: min(40%, 24rem);
   opacity: 0.62;
   pointer-events: none;
-  filter: drop-shadow(0 0 0.65rem rgba(233, 215, 166, 0.18));
 }
 .hero-heartbeat svg { display: block; width: 100%; overflow: visible; }
 .hero-heartbeat-halo {
   fill: rgba(233, 215, 166, 0.025);
   stroke: rgba(233, 215, 166, 0.28);
   stroke-width: 1.5;
-  stroke-dasharray: 4 9;
-  transform-box: fill-box;
-  transform-origin: center;
   animation: hero-halo-breathe 3s ease-in-out infinite;
 }
 .hero-heartbeat-track,
@@ -597,7 +603,7 @@ a { color: var(--navy); }
 .hero-heartbeat-flow {
   stroke: var(--gold-light);
   stroke-dasharray: 14 20;
-  animation: hero-heartbeat-flow 0.9s linear infinite;
+  animation: hero-heartbeat-flow 1.2s ease-in-out infinite alternate;
 }
 .hero-heartbeat-heart {
   fill: rgba(233, 215, 166, 0.035);
@@ -605,15 +611,12 @@ a { color: var(--navy); }
   stroke-width: 2.5;
   transform-box: fill-box;
   transform-origin: center;
-  filter: drop-shadow(0 0 0.75rem rgba(233, 215, 166, 0.45));
   animation: hero-heart-pulse 1s ease-in-out infinite;
 }
-.hero-heartbeat-cross {
-  fill: rgba(233, 215, 166, 0.82);
-  filter: drop-shadow(0 0 0.45rem rgba(233, 215, 166, 0.36));
-}
+.hero-heartbeat-cross { fill: rgba(233, 215, 166, 0.82); }
 @keyframes hero-heartbeat-flow {
-  to { stroke-dashoffset: -72; }
+  from { opacity: 0.35; }
+  to { opacity: 1; }
 }
 @keyframes hero-heart-pulse {
   0%, 44%, 100% { transform: scale(1); }
@@ -622,8 +625,8 @@ a { color: var(--navy); }
   32% { transform: scale(1.05); }
 }
 @keyframes hero-halo-breathe {
-  0%, 100% { opacity: 0.4; transform: scale(0.98); }
-  50% { opacity: 0.9; transform: scale(1.04); }
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.9; }
 }
 .hero-photo:dir(rtl) .hero-photo-shade {
   background:
@@ -671,17 +674,16 @@ a { color: var(--navy); }
   height: 2px;
   border-radius: 999px;
   background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
-  background-size: 200% 100%;
   transform-origin: left center;
   animation: hero-identity-glide 2s ease-in-out infinite;
 }
 @keyframes hero-eyebrow-breathe {
-  0%, 100% { opacity: 0.82; text-shadow: 0 0 0 rgba(233, 215, 166, 0); }
-  50% { opacity: 1; text-shadow: 0 0 0.6rem rgba(233, 215, 166, 0.35); }
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
 }
 @keyframes hero-identity-glide {
-  0%, 100% { opacity: 0.65; background-position: 100% 0; transform: scaleX(0.78); }
-  50% { opacity: 1; background-position: 0 0; transform: scaleX(1); }
+  0%, 100% { opacity: 0.65; transform: scaleX(0.78); }
+  50% { opacity: 1; transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-background-image,
@@ -702,6 +704,12 @@ a { color: var(--navy); }
     inset-inline-end: 0;
     width: auto;
   }
+  .hero-photo::before { display: none; }
+  .hero-photo .hero-stats li,
+  .hero-photo .eyebrow,
+  .hero-photo .eyebrow::after,
+  .hero-heartbeat-flow,
+  .hero-heartbeat-halo { animation: none; }
   .hero-heartbeat {
     position: relative;
     inset-inline-end: auto;
