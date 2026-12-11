@@ -665,7 +665,7 @@ const STRINGS = {
     'home.viewDoctors': 'تعرّف على أطبائنا',
     'home.specialties': 'التخصصات',
     'home.specialtiesEmpty': 'ستظهر التخصصات هنا قريبًا.',
-    'home.gallery': 'مستشفانا',
+    'home.gallery': 'مشفانا',
     'home.galleryLead': 'نظرة على مبنى المستشفى.',
     'home.photoAlt': 'مبنى الطبي الجراحي',
     'home.galleryHospital': 'الطبي الجراحي',
