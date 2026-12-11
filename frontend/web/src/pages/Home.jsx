@@ -42,7 +42,9 @@ export default function Home() {
   return (
     <>
       <section className="hero hero-photo">
-        <img className="hero-background-image" src={heroPhoto?.url || hospitalPhoto} alt={heroPhoto?.caption || t('home.photoAlt')} />
+        <div className="hero-photo-frame">
+          <img className="hero-background-image" src={heroPhoto?.url || hospitalPhoto} alt={heroPhoto?.caption || t('home.photoAlt')} />
+        </div>
         <div className="hero-photo-shade" aria-hidden="true" />
         <div className="container hero-content">
           <div className="hero-inner">
@@ -58,11 +60,20 @@ export default function Home() {
               <li><strong>{specialtyList.length}</strong><span>{t('home.statSpecialties')}</span></li>
               <li><strong>{surgeryList.length}</strong><span>{t('home.statSurgeries')}</span></li>
             </ul>
+            <div className="hero-heartbeat" aria-hidden="true">
+              <svg viewBox="0 0 720 260">
+                <circle className="hero-heartbeat-halo" cx="360" cy="130" r="112" />
+                <path className="hero-heartbeat-track" d="M18 130h112l34 0 28-66 32 128 34-88 30 26h46m120 0h248" />
+                <path className="hero-heartbeat-flow" d="M18 130h112l34 0 28-66 32 128 34-88 30 26h46m120 0h248" />
+                <path className="hero-heartbeat-heart" d="M360 207c-32-27-99-66-99-113 0-35 26-57 58-57 19 0 34 10 41 27 7-17 22-27 41-27 32 0 58 22 58 57 0 47-67 86-99 113Z" />
+                <path className="hero-heartbeat-cross" d="M352 91h16v26h26v16h-26v26h-16v-26h-26v-16h26z" />
+              </svg>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="container section home-gallery-section">
+      <section className={`container section home-gallery-section${displayGallery.length === 1 ? ' is-single-photo' : ''}`}>
         <header className="home-gallery-heading">
           <h2 className="section-title">{t('home.gallery')}</h2>
           <p className="section-lead">{t('home.galleryLead')}</p>
@@ -77,7 +88,7 @@ export default function Home() {
         </ul>
       </section>
 
-      <section className="container section">
+      <section className="container section home-features-section">
         <ul className="feature-grid">
           {FEATURES.map(({ key, icon }) => (
             <li key={key} className="card feature-card">

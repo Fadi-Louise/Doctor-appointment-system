@@ -27,15 +27,15 @@ export default function Contact() {
           <span className="contact-card-icon" aria-hidden="true">☎</span>
           <div>
             <h2>{t('contact.phoneTitle')}</h2>
-            <p><a href={HOSPITAL_CONTACT.phoneHref}>{t('contact.phone')}</a></p>
-            <p><a href={HOSPITAL_CONTACT.landlineHref}>{t('contact.landline')}</a></p>
+            <p><a href={HOSPITAL_CONTACT.phoneHref}><bdi dir="ltr">{t('contact.phone')}</bdi></a></p>
+            <p><a href={HOSPITAL_CONTACT.landlineHref}><bdi dir="ltr">{t('contact.landline')}</bdi></a></p>
           </div>
         </article>
         <article className="card contact-card">
           <span className="contact-card-icon" aria-hidden="true">◉</span>
           <div>
             <h2>{t('contact.whatsappTitle')}</h2>
-            <p>{t('contact.phone')}</p>
+            <p><bdi dir="ltr">{t('contact.phone')}</bdi></p>
             <a className="text-link" href={HOSPITAL_CONTACT.whatsappUrl} target="_blank" rel="noopener noreferrer">
               {t('contact.whatsapp')} →
             </a>

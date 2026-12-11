@@ -209,7 +209,7 @@ export default function App() {
           <section className="footer-column">
             <h2>{t('footer.contact')}</h2>
             <NavLink to="/contact">{t('footer.contactUs')}</NavLink>
-            <a href={HOSPITAL_CONTACT.phoneHref}>{t('contact.phone')}</a>
+            <a href={HOSPITAL_CONTACT.phoneHref}><bdi dir="ltr">{t('contact.phone')}</bdi></a>
             <a href={HOSPITAL_CONTACT.directionsUrl} target="_blank" rel="noopener noreferrer">{t('contact.directions')}</a>
             <NavLink to="/doctors">{t('home.bookNow')}</NavLink>
             <NavLink to="/surgery">{t('nav.surgery')}</NavLink>
