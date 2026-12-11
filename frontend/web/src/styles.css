@@ -593,12 +593,13 @@ a { color: var(--navy); }
     linear-gradient(0deg, rgba(7, 22, 40, 0.22), transparent 62%);
 }
 .hero-heartbeat {
-  position: absolute;
+  position: relative;
   z-index: 0;
-  inset-inline-end: clamp(1rem, 2.5vw, 2rem);
-  bottom: clamp(1rem, 2.5vw, 2rem);
-  width: min(40%, 24rem);
-  opacity: 0.62;
+  inset-inline-end: auto;
+  bottom: auto;
+  width: min(40%, 18rem);
+  margin: 1rem 0 0;
+  opacity: 0.52;
   pointer-events: none;
 }
 .hero-heartbeat svg { display: block; width: 100%; overflow: visible; }
