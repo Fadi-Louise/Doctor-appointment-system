@@ -11,6 +11,10 @@ const FEATURES = [
   { key: 'f3', icon: '🔒' },
 ];
 
+const HOSPITAL_TOPICS = ['services', 'team', 'health', 'facilities', 'visitors', 'events'];
+const SITE_CAPABILITIES = ['responsive', 'directory', 'booking', 'management', 'reports', 'bilingual'];
+const PREVIEW_TILES = ['doctors', 'specialties', 'appointments', 'surgeries'];
+
 const STEPS = ['step1', 'step2', 'step3'];
 
 export default function Home() {
@@ -58,6 +62,68 @@ export default function Home() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="hospital-overview">
+        <div className="container section">
+          <header className="hospital-overview-heading">
+            <p className="hospital-overview-eyebrow">{t('home.overviewEyebrow')}</p>
+            <h2 className="section-title">{t('home.overviewTitle')}</h2>
+            <p className="section-lead">{t('home.overviewLead')}</p>
+          </header>
+          <ul className="hospital-topic-grid">
+            {HOSPITAL_TOPICS.map((topic, index) => (
+              <li key={topic} className="hospital-topic-card">
+                <span className="hospital-topic-number" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <h3>{t(`home.topic.${topic}Title`)}</h3>
+                <p>{t(`home.topic.${topic}Text`)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="digital-showcase-band">
+        <div className="container section digital-showcase">
+          <div className="digital-preview" dir={lang === 'ar' ? 'rtl' : 'ltr'} aria-hidden="true">
+            <div className="digital-browser-bar">
+              <span />
+              <span />
+              <span />
+            </div>
+            <div className="digital-preview-screen">
+              <div className="digital-preview-hero">
+                <span>{t('home.preview.eyebrow')}</span>
+                <strong>{t('home.preview.title')}</strong>
+                <i />
+              </div>
+              <div className="digital-preview-grid">
+                {PREVIEW_TILES.map((tile) => (
+                  <div className="digital-preview-tile" key={tile}>
+                    <span className="digital-preview-icon" />
+                    <span>{t(`home.preview.${tile}`)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="digital-showcase-copy" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+            <p className="digital-showcase-eyebrow">{t('home.digitalEyebrow')}</p>
+            <h2 className="section-title">{t('home.digitalTitle')}</h2>
+            <p className="section-lead">{t('home.digitalLead')}</p>
+            <h3>{t('home.digitalContents')}</h3>
+            <ul className="digital-capability-list">
+              {SITE_CAPABILITIES.map((capability) => (
+                <li key={capability}>
+                  <span className="digital-capability-check" aria-hidden="true">✓</span>
+                  <span>{t(`home.digital.${capability}`)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </section>
 
       {doctorList.length > 0 && (
