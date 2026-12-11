@@ -301,17 +301,18 @@ a { color: var(--navy); }
   position: fixed;
   inset: 0;
   z-index: 30;
-  display: flex;
-  justify-content: flex-start;
-  align-items: flex-start;
-  padding: clamp(4.5rem, 10vh, 7rem) 1rem 1rem;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem;
   background: rgba(8, 23, 42, 0.68);
-  backdrop-filter: blur(5px);
 }
 
 .site-search-dialog {
   width: min(100%, 44rem);
-  max-height: calc(100vh - 6rem);
+  max-height: min(calc(100vh - 2.5rem), 42rem);
+  max-height: min(calc(100dvh - 2.5rem), 42rem);
   overflow: auto;
   padding: 1rem;
   border: 1px solid rgba(184, 147, 74, 0.45);
@@ -1398,8 +1399,15 @@ button.btn:disabled,
   .gallery-grid { grid-template-columns: 1fr; }
   .specialty-detail-grid { grid-template-columns: 1fr; }
   .specialty-detail-cta { flex-direction: column; align-items: stretch; }
-  .site-search-backdrop { padding: 4rem 0.75rem 0.75rem; }
-  .site-search-dialog { max-height: calc(100vh - 4.75rem); padding: 0.75rem; }
+  .site-search-backdrop {
+    place-items: start center;
+    padding: calc(env(safe-area-inset-top) + 4rem) 0.75rem 0.75rem;
+  }
+  .site-search-dialog {
+    max-height: calc(100vh - env(safe-area-inset-top) - 4.75rem);
+    max-height: calc(100dvh - env(safe-area-inset-top) - 4.75rem);
+    padding: 0.75rem;
+  }
 }
 
 @media (max-width: 900px) {
@@ -2295,6 +2303,49 @@ button.btn:disabled,
   margin-bottom: 1rem;
 }
 .alert-controls p { margin: 0.25rem 0 0; max-width: 40rem; }
+.alert-controls .decision-actions { gap: 0.65rem; }
+.alert-controls .decision-actions .btn,
+.notice-composer .btn {
+  min-height: 2.75rem;
+  padding-inline: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 16px rgba(11, 31, 58, 0.1);
+}
+.alert-controls .decision-actions .btn-primary,
+.notice-composer .btn-primary {
+  border-color: #a78034;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: var(--navy);
+  box-shadow: 0 7px 18px rgba(184, 147, 74, 0.24);
+}
+.alert-controls .decision-actions .btn-secondary,
+.notice-composer .btn-secondary {
+  border-color: rgba(184, 147, 74, 0.7);
+  background: linear-gradient(180deg, #fff, #fbf8f2);
+  color: var(--navy);
+}
+.alert-controls .decision-actions .btn-primary:hover:not(:disabled),
+.notice-composer .btn-primary:hover:not(:disabled) {
+  border-color: #9c742f;
+  background: linear-gradient(135deg, #f3e5bf, #c49b4e);
+  color: var(--navy);
+  box-shadow: 0 10px 22px rgba(184, 147, 74, 0.3);
+}
+.alert-controls .decision-actions .btn-secondary:hover:not(:disabled),
+.notice-composer .btn-secondary:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, var(--navy-soft), var(--navy));
+  color: var(--gold-light);
+  box-shadow: 0 10px 22px rgba(11, 31, 58, 0.2);
+}
+.alert-controls .decision-actions .btn:disabled,
+.notice-composer .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+  box-shadow: none;
+  transform: none;
+}
 
 .password-field { position: relative; display: flex; align-items: center; width: 100%; direction: ltr; }
 .password-field input { width: 100%; padding-inline-end: 4.5rem; }
@@ -2348,16 +2399,73 @@ button.btn:disabled,
 
 /* WhatsApp composer */
 .notice-composer { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
-.notice-composer textarea { width: 100%; }
+.notice-composer > label { display: grid; gap: 0.4rem; color: var(--navy); font-weight: 700; }
+.notice-composer textarea {
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgba(184, 147, 74, 0.35);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #fff, #fbfaf6);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.6;
+  resize: vertical;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.notice-composer textarea:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: var(--focus-ring);
+}
 .notice-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .notice-head h3 { margin: 0; }
-.notice-image { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.75rem; display: grid; gap: 0.6rem; }
+.notice-image {
+  border: 1px solid rgba(184, 147, 74, 0.35);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.6rem;
+  background: linear-gradient(180deg, #fff, #fbfaf6);
+}
 .inline-option { display: flex; align-items: center; gap: 0.5rem; }
+.notice-image input[type="radio"] { accent-color: var(--gold); }
+.notice-composer input[type="file"] { max-width: 100%; color: var(--muted); font: inherit; }
+.notice-composer input[type="file"]::file-selector-button {
+  margin-inline-end: 0.65rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(184, 147, 74, 0.7);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff, #fbf8f2);
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+.notice-composer input[type="file"]::file-selector-button:hover {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, var(--navy-soft), var(--navy));
+  color: var(--gold-light);
+}
 .notice-gallery { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .notice-thumb { padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); overflow: hidden; background: none; cursor: pointer; }
 .notice-thumb img { display: block; width: 84px; height: 64px; object-fit: cover; }
 .notice-thumb.is-selected { border-color: var(--gold); box-shadow: var(--focus-ring); }
 .notice-done { display: grid; gap: 0.5rem; justify-items: start; }
+
+@media (max-width: 600px) {
+  .alert-controls .decision-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    width: 100%;
+  }
+  .alert-controls .decision-actions .btn { width: 100%; min-width: 0; }
+  .notice-head { align-items: flex-start; }
+  .notice-composer > .btn,
+  .notice-composer .notice-done .btn { width: 100%; }
+}
 
 /* Surgery */
 .surgery-group { margin-bottom: 2rem; }

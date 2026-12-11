@@ -40,13 +40,31 @@ const normalizePhone = (raw, countryCode = process.env.DEFAULT_COUNTRY_CODE) => 
     return digits.length >= 8 && digits.length <= 15 ? digits : null;
 };
 
+const localizedDoctorName = (doctor, language) => {
+    const first = language === 'ar'
+        ? doctor?.first_name_ar || doctor?.first_name
+        : doctor?.first_name;
+    const last = language === 'ar'
+        ? doctor?.last_name_ar || doctor?.last_name
+        : doctor?.last_name;
+    return [first, last].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
+};
+
+const withHospitalSignature = (message, doctor, language) => {
+    const name = localizedDoctorName(doctor, language);
+    const signature = language === 'ar'
+        ? [name ? `الدكتور ${name}` : null, 'الطبي الجراحي']
+        : [name ? `Dr. ${name}` : null, 'Medico Surgical Hospital'];
+    return `${message}\n\n${signature.filter(Boolean).join('\n')}`;
+};
+
 // The standard message for a status in both languages: { en, ar }
-const buildMessageParts = (status, appointmentDatetime) => {
+const buildMessageParts = (status, appointmentDatetime, doctor) => {
     const when = new Date(appointmentDatetime);
     const texts = STATUS_TEXT[status] ?? STATUS_TEXT.pending;
     return {
-        en: texts.en(when.toLocaleString('en-GB')),
-        ar: texts.ar(when.toLocaleString('ar-EG')),
+        en: withHospitalSignature(texts.en(when.toLocaleString('en-GB')), doctor, 'en'),
+        ar: withHospitalSignature(texts.ar(when.toLocaleString('ar-EG')), doctor, 'ar'),
     };
 };
 
@@ -54,7 +72,8 @@ const buildMessageParts = (status, appointmentDatetime) => {
 const joinMessage = ({ ar, en, imageUrl }) =>
     [ar?.trim(), en?.trim(), imageUrl ? imageUrl : null].filter(Boolean).join('\n\n');
 
-const buildMessage = (status, appointmentDatetime) => joinMessage(buildMessageParts(status, appointmentDatetime));
+const buildMessage = (status, appointmentDatetime, doctor) =>
+    joinMessage(buildMessageParts(status, appointmentDatetime, doctor));
 
 const buildWaLink = (phone, text) => `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 

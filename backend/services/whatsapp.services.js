@@ -45,7 +45,7 @@ const getWhatsAppLink = async (user, appointmentId, to, decision) => {
     const appointment = await loadAppointment(appointmentId);
     const recipientRole = resolveRecipientRole(user, to);
     const phone = recipientPhone(appointment, recipientRole);
-    const message = buildMessage(outcomeFor(appointment, decision), appointment.appointment_datetime);
+    const message = buildMessage(outcomeFor(appointment, decision), appointment.appointment_datetime, appointment.Doctor);
     await logNotice(user, appointment, recipientRole, phone, message);
     return buildWaLink(phone, message);
 };
@@ -53,7 +53,7 @@ const getWhatsAppLink = async (user, appointmentId, to, decision) => {
 // The standard Arabic and English text the doctor can edit before sending
 const getNoticeDraft = async (appointmentId, decision) => {
     const appointment = await loadAppointment(appointmentId);
-    return buildMessageParts(outcomeFor(appointment, decision), appointment.appointment_datetime);
+    return buildMessageParts(outcomeFor(appointment, decision), appointment.appointment_datetime, appointment.Doctor);
 };
 
 // Builds the link for a doctor-written message (Arabic and English) with an optional picture, and logs it.

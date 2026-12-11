@@ -42,7 +42,7 @@ export default function AlertControls({ soundOn, onSoundChange }) {
         </button>
         <button type="button" className="btn btn-secondary" onClick={testSound}>{t('alerts.testSound')}</button>
         {permission !== 'unsupported' && (
-          <button type="button" className="btn btn-secondary" disabled={permission !== 'default'} onClick={enableDesktop}>
+          <button type="button" className={`btn ${permission === 'default' ? 'btn-primary' : 'btn-secondary'}`} disabled={permission !== 'default'} onClick={enableDesktop}>
             {permission === 'granted' ? t('alerts.desktopOn') : t('alerts.enableDesktop')}
           </button>
         )}

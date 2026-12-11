@@ -36,6 +36,28 @@ test('messages contain both Arabic and English', () => {
   assert.ok(text.indexOf('تم تأكيد') < text.indexOf('is confirmed'));
 });
 
+test('message drafts include the doctor and hospital names in both languages', () => {
+  const doctor = {
+    first_name: 'Mina',
+    last_name: 'Assaf',
+    first_name_ar: 'مينا',
+    last_name_ar: 'عساف',
+  };
+  const parts = buildMessageParts('scheduled', '2026-12-08T13:00:00Z', doctor);
+  assert.match(parts.en, /Dr\. Mina Assaf/);
+  assert.match(parts.en, /Medico Surgical Hospital/);
+  assert.match(parts.ar, /الدكتور مينا عساف/);
+  assert.match(parts.ar, /الطبي الجراحي/);
+});
+
+test('Arabic message drafts fall back to the doctor English name when Arabic names are missing', () => {
+  const parts = buildMessageParts('scheduled', '2026-12-08T13:00:00Z', {
+    first_name: 'Mina',
+    last_name: 'Assaf',
+  });
+  assert.match(parts.ar, /الدكتور Mina Assaf/);
+});
+
 test('a custom message keeps both languages and appends the image link', () => {
   const text = joinMessage({ ar: ' مرحبا ', en: 'Hello', imageUrl: 'https://x.test/a.png' });
   assert.equal(text, 'مرحبا\n\nHello\n\nhttps://x.test/a.png');
