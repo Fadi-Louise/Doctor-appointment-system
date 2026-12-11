@@ -112,23 +112,29 @@ export default function AppointmentDetail() {
   };
 
   return (
-    <section className="container section narrow">
-      <header className="page-header">
+    <section className="container section narrow appointment-detail-page">
+      <header className="page-header appointment-page-header">
         <Link to="/dashboard" className="back-link">{t('appt.back')}</Link>
         <h1>{t('appt.title')}</h1>
       </header>
 
       <dl className="card appt-details">
-        <dt>{t('appt.when')}</dt>
-        <dd>{formatDateTime(appointment.appointment_datetime, lang)}</dd>
-        <dt>{t('appt.status')}</dt>
-        <dd><strong>{t(`status.${appointment.status}`)}</strong></dd>
-        <dt>{t('appt.reason')}</dt>
-        <dd>{appointment.reason || '-'}</dd>
+        <div className="appt-detail-item">
+          <dt>{t('appt.when')}</dt>
+          <dd>{formatDateTime(appointment.appointment_datetime, lang)}</dd>
+        </div>
+        <div className="appt-detail-item">
+          <dt>{t('appt.status')}</dt>
+          <dd><span className={`status-badge status-${appointment.status}`}>{t(`status.${appointment.status}`)}</span></dd>
+        </div>
+        <div className="appt-detail-item appt-detail-reason">
+          <dt>{t('appt.reason')}</dt>
+          <dd>{appointment.reason || '-'}</dd>
+        </div>
       </dl>
 
       {editable ? (
-        <form className="card booking-form" onSubmit={save}>
+        <form className="card booking-form appointment-edit-form" onSubmit={save}>
           <h2 className="dash-heading">{t('appt.change')}</h2>
           <label>
             {t('appt.status')}
@@ -150,17 +156,22 @@ export default function AppointmentDetail() {
               {feedback.text}
             </p>
           )}
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+          <button type="submit" className="btn btn-primary appt-save-btn" disabled={saving}>
             {saving ? t('appt.saving') : t('appt.save')}
           </button>
         </form>
       ) : (
-        <p className="alert">{t('appt.final')}</p>
+        <p className="alert appt-final">{t('appt.final')}</p>
       )}
 
       <div className="card appt-qr">
-        <img src={`/api/appointments/qr/${appointment.id}`} alt={t('appt.qrAlt')} width="180" height="180" />
-        <p className="muted">{t('appt.qrHint')}</p>
+        <div className="appt-qr-copy">
+          <h2>{t('appt.qrAlt')}</h2>
+          <p className="muted">{t('appt.qrHint')}</p>
+        </div>
+        <div className="appt-qr-frame">
+          <img src={`/api/appointments/qr/${appointment.id}`} alt={t('appt.qrAlt')} width="180" height="180" />
+        </div>
       </div>
 
       <RecordsPanel appointmentId={appointment.id} />

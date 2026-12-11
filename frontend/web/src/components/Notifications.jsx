@@ -201,6 +201,7 @@ export function NotificationBell() {
 
   if (!notifications?.enabled) return null;
   const { role, pending, soundOn, setSoundOn } = notifications;
+  if (role === 'doctor') return null;
   const bellLabel = `${t('bell.open')}${pending.length ? ` (${pending.length} ${t('bell.pending')})` : ''}`;
 
   async function toggleSound() {
@@ -212,17 +213,6 @@ export function NotificationBell() {
     setBlocked(!ok);
     setSoundOn(ok);
     if (ok) playChime();
-  }
-
-  if (role === 'doctor') {
-    return (
-      <div className="bell-wrap">
-        <Link to="/dashboard#booking-notifications" className="bell-btn" aria-label={bellLabel} title={bellLabel}>
-          <BellIcon />
-          {pending.length > 0 && <span className="bell-badge">{pending.length > 99 ? '99+' : pending.length}</span>}
-        </Link>
-      </div>
-    );
   }
 
   return (

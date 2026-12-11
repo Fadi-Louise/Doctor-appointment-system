@@ -1298,16 +1298,134 @@ button.btn:disabled,
   transition: color var(--transition);
 }
 .back-link:hover { color: var(--gold); }
-.appt-details { display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem 1.25rem; margin: 0 0 1.5rem; }
-.appt-details dt { font-weight: 600; color: var(--muted); }
-.appt-details dd { margin: 0; }
-.appt-qr { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; margin-bottom: 1.5rem; }
-.appt-qr img { border-radius: var(--radius-sm); background: #fff; padding: 0.5rem; border: 1px solid var(--line); }
+.appointment-detail-page { max-width: 760px; padding-block: clamp(2rem, 5vw, 4rem); }
+.appointment-page-header {
+  display: grid;
+  justify-items: start;
+  gap: 0.45rem;
+  margin-bottom: 1.25rem;
+  padding: clamp(1.25rem, 3.5vw, 2rem);
+  border: 1px solid rgba(184, 147, 74, 0.32);
+  border-inline-start: 4px solid var(--gold);
+  border-bottom: 1px solid rgba(184, 147, 74, 0.32);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #fff 0%, #fbf8f0 100%);
+  box-shadow: var(--shadow-soft);
+  text-align: start;
+}
+.appointment-page-header .back-link {
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.appointment-page-header .back-link:hover { border-color: var(--gold); color: var(--navy); }
+.appointment-page-header h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); }
+
+.appointment-detail-page .appt-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0 0 1.1rem;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, #fff, #fcfaf5);
+  box-shadow: var(--shadow-soft);
+}
+.appt-detail-item {
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid rgba(230, 224, 210, 0.85);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.82);
+}
+.appt-detail-item dt { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.appt-detail-item dd { margin: 0.2rem 0 0; color: var(--navy); font-weight: 700; overflow-wrap: anywhere; }
+.appt-detail-reason { grid-column: 1 / -1; }
+
+.appointment-edit-form {
+  position: relative;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+  border-color: rgba(184, 147, 74, 0.35);
+  box-shadow: var(--shadow);
+}
+.appointment-edit-form .dash-heading {
+  margin: 0 0 0.15rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.45rem;
+}
+.appointment-edit-form label { gap: 0.5rem; }
+.appointment-edit-form .appt-save-btn {
+  min-width: 11rem;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: var(--navy);
+  border-color: var(--gold);
+  box-shadow: 0 8px 18px -12px rgba(120, 83, 21, 0.75);
+}
+.appointment-edit-form .appt-save-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f0dfa7, #c39a4e);
+  border-color: #a77c32;
+  color: var(--navy);
+  box-shadow: 0 12px 22px -13px rgba(120, 83, 21, 0.85);
+}
+.appointment-detail-page .appt-final { margin-block: 0 1.1rem; }
+
+.appointment-detail-page .appt-qr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1.1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid rgba(184, 147, 74, 0.3);
+  background: radial-gradient(circle at 90% 10%, rgba(233, 215, 166, 0.25), transparent 40%), #fff;
+  box-shadow: var(--shadow-soft);
+  text-align: start;
+}
+.appt-qr-copy h2 { margin: 0 0 0.35rem; font-size: 1.25rem; }
+.appt-qr-copy p { margin: 0; }
+.appt-qr-frame {
+  display: grid;
+  place-items: center;
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  box-shadow: 0 8px 22px -18px rgba(11, 31, 58, 0.6);
+}
+.appt-qr-frame img { display: block; width: 160px; height: 160px; padding: 0; border: 0; border-radius: 5px; background: #fff; }
 
 /* Medical records */
 .records-panel { margin-top: 1.5rem; display: grid; gap: 0.9rem; }
 .records-panel .dash-heading { margin: 0; }
 .upload-btn { width: fit-content; cursor: pointer; }
+.appointment-detail-page .records-panel {
+  margin-top: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-top: 3px solid var(--gold);
+  box-shadow: var(--shadow-soft);
+}
+.appointment-detail-page .records-panel .dash-heading { font-size: 1.35rem; }
+.appointment-detail-page .upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0.45rem 1.25rem;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: var(--navy);
+  font-weight: 700;
+  transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+}
+.appointment-detail-page .upload-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-soft); }
+.appointment-detail-page .record-item { background: linear-gradient(135deg, #fff, #fcfaf5); }
 .record-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
 .record-item {
   display: flex;
@@ -1323,6 +1441,16 @@ button.btn:disabled,
 .record-item:hover { border-color: var(--gold); }
 .record-name { font-weight: 600; color: var(--navy); overflow-wrap: anywhere; }
 .record-item .muted { font-size: 0.9rem; margin-inline-end: auto; }
+
+@media (max-width: 640px) {
+  .appointment-detail-page { padding-block: 1.5rem 2.5rem; }
+  .appointment-detail-page .appt-details { grid-template-columns: minmax(0, 1fr); }
+  .appt-detail-reason { grid-column: auto; }
+  .appointment-edit-form .appt-save-btn,
+  .appointment-detail-page .upload-btn { width: 100%; }
+  .appointment-detail-page .appt-qr { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .appt-qr-frame img { width: min(180px, 52vw); height: auto; aspect-ratio: 1; }
+}
 
 /* Admin dashboard */
 .admin-grid { display: grid; gap: 1.25rem; margin: 1.5rem 0; }
