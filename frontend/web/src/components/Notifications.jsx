@@ -6,7 +6,7 @@ import { personName } from '../localize.js';
 import { formatDateTime } from '../format.js';
 
 const NotificationContext = createContext(null);
-const POLL_MS = { doctor: 15000, admin: 30000 };
+const POLL_MS = { doctor: 2500, admin: 30000 };
 const BANNER_MS = 12000;
 
 export function useNotifications() {
@@ -22,10 +22,13 @@ async function fetchPending(role, doctorIdRef) {
       if (!me.ok) throw new Error('Not signed in');
       doctorIdRef.current = (await me.json()).id;
     }
-    const response = await fetch(`/api/doctors/dashboard/${doctorIdRef.current}`, { credentials: 'same-origin', headers });
+    const response = await fetch(`/api/doctors/dashboard/${doctorIdRef.current}/pending`, {
+      credentials: 'same-origin',
+      headers,
+      cache: 'no-store',
+    });
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-    const dashboard = await response.json();
-    return { pending: dashboard.pendingRequests ?? [], dashboard };
+    return { pending: await response.json(), dashboard: null };
   }
   const response = await fetch('/api/admin/overview', { credentials: 'same-origin', headers });
   if (!response.ok) throw new Error(`Request failed: ${response.status}`);
@@ -68,8 +71,26 @@ export function NotificationProvider({ role, children }) {
     const baseTitle = document.title.replace(/^\(\d+\)\s*/, '');
     const doctorIdRef = { current: null };
     let active = true;
+    let checking = false;
+    let timer = null;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const schedule = () => {
+      if (active && document.visibilityState === 'visible') {
+        timer = window.setTimeout(check, POLL_MS[role]);
+      }
+    };
 
     async function check() {
+      if (!active || checking || document.visibilityState === 'hidden') return;
+      clearTimer();
+      checking = true;
       try {
         const { pending: list, dashboard: data } = await fetchPending(role, doctorIdRef);
         if (!active) return;
@@ -84,19 +105,44 @@ export function NotificationProvider({ role, children }) {
           if (soundRef.current) playChime();
           showSystemNotification(tRef.current('alerts.newRequest'), who);
           setBanner({ key: Date.now(), who });
+          if (role === 'doctor') {
+            const response = await fetch(`/api/doctors/dashboard/${doctorIdRef.current}`, {
+              credentials: 'same-origin',
+              headers: { Accept: 'application/json' },
+              cache: 'no-store',
+            });
+            if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+            const refreshedDashboard = await response.json();
+            if (active) setDashboard(refreshedDashboard);
+          }
         }
       } catch {
         // Keep the last known data; the next poll will retry.
+      } finally {
+        checking = false;
+        schedule();
       }
     }
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        clearTimer();
+        check();
+      } else {
+        clearTimer();
+      }
+    };
 
     checkRef.current = check;
     seenRef.current = null;
     check();
-    const timer = setInterval(check, POLL_MS[role]);
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
-      clearInterval(timer);
+      clearTimer();
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
       checkRef.current = null;
       document.title = baseTitle;
     };
@@ -155,6 +201,7 @@ export function NotificationBell() {
 
   if (!notifications?.enabled) return null;
   const { role, pending, soundOn, setSoundOn } = notifications;
+  const bellLabel = `${t('bell.open')}${pending.length ? ` (${pending.length} ${t('bell.pending')})` : ''}`;
 
   async function toggleSound() {
     if (soundOn) {
@@ -167,12 +214,23 @@ export function NotificationBell() {
     if (ok) playChime();
   }
 
+  if (role === 'doctor') {
+    return (
+      <div className="bell-wrap">
+        <Link to="/dashboard#booking-notifications" className="bell-btn" aria-label={bellLabel} title={bellLabel}>
+          <BellIcon />
+          {pending.length > 0 && <span className="bell-badge">{pending.length > 99 ? '99+' : pending.length}</span>}
+        </Link>
+      </div>
+    );
+  }
+
   return (
     <div className="bell-wrap" ref={wrapRef}>
       <button
         type="button"
         className="bell-btn"
-        aria-label={`${t('bell.open')}${pending.length ? ` (${pending.length} ${t('bell.pending')})` : ''}`}
+        aria-label={bellLabel}
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((value) => !value)}

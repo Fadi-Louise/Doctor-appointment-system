@@ -61,7 +61,7 @@ export default function Dashboard() {
   const [busyId, setBusyId] = useState(null);
   const [actionError, setActionError] = useState(false);
   const [composer, setComposer] = useState(null);
-  const { soundOn, setSoundOn, dashboard: polled, refresh } = useNotifications();
+  const { soundOn, setSoundOn, dashboard: polled, pending: bookingNotifications, refresh } = useNotifications();
 
   const loadDashboard = useCallback(async (id) => {
     const response = await fetch(`/api/doctors/dashboard/${id}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
@@ -98,6 +98,18 @@ export default function Dashboard() {
       active = false;
     };
   }, [navigate, loadDashboard]);
+
+  useEffect(() => {
+    const scrollToNotifications = () => {
+      if (window.location.hash === '#booking-notifications') {
+        document.getElementById('booking-notifications')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    if (!state.loading) scrollToNotifications();
+    window.addEventListener('hashchange', scrollToNotifications);
+    return () => window.removeEventListener('hashchange', scrollToNotifications);
+  }, [state.loading]);
 
   // Accepts or declines a pending request, reloads the dashboard, then offers the WhatsApp message
   async function decide(appointment, decision) {
@@ -192,6 +204,30 @@ export default function Dashboard() {
 
       {actionError && <p className="alert" role="alert">{t('dash.decisionFailed')}</p>}
       <AlertControls soundOn={soundOn} onSoundChange={setSoundOn} />
+      <section id="booking-notifications" className="card dashboard-notifications" aria-labelledby="booking-notifications-title">
+        <div className="dashboard-notifications-header">
+          <h2 id="booking-notifications-title" className="dash-heading">{t('bell.title')}</h2>
+          <span className="dashboard-notifications-count">{bookingNotifications.length}</span>
+        </div>
+        {bookingNotifications.length === 0 ? (
+          <p className="muted">{t('bell.empty')}</p>
+        ) : (
+          <ul className="dashboard-notification-list">
+            {bookingNotifications.map((item) => (
+              <li className="dashboard-notification-item" key={item.id}>
+                <div className="dashboard-notification-copy">
+                  <strong>{personName(item.patient, lang)}</strong>
+                  <small>{formatDateTime(item.appointment_datetime, lang)}</small>
+                </div>
+                <div className="dashboard-notification-actions">
+                  {item.type === 'surgery' && <span className="badge badge-surgery">{t('report.surgery')}</span>}
+                  <Link to={`/appointments/${item.id}`} className="btn btn-secondary btn-sm">{t('bell.view')}</Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {composer && (
         <NoticeComposer
           key={`${composer.id}-${composer.decision ?? 'update'}`}
@@ -212,7 +248,7 @@ export default function Dashboard() {
           </div>
           <h2 className="dash-heading">{t('dash.todayList')}</h2>
           <AppointmentTable headers={headers(t('dash.time'))} rows={data.todayAppointments.map((a) => row(a, false))} empty={t('dash.noToday')} />
-          <h2 className="dash-heading">{t('dash.upcomingRequests')}</h2>
+          <h2 className="dash-heading" id="upcoming-requests">{t('dash.upcomingRequests')}</h2>
           <AppointmentTable headers={headers(t('dash.when'))} rows={data.upcoming.map((a) => row(a, true))} empty={t('dash.noUpcoming')} />
         </>
       )}

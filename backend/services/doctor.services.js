@@ -374,6 +374,32 @@ const getDoctorDashboard = async (req, res) => {
   }
 };
 
+const getDoctorPendingRequests = async (req, res) => {
+  try {
+    const appointments = await Appointment.findAll({
+      where: { doctor_id: req.params.id, status: 'pending' },
+      attributes: ['id', 'appointment_datetime', 'type'],
+      include: [{ model: Patient, attributes: ['id', 'first_name', 'last_name'] }],
+      order: [['appointment_datetime', 'ASC']],
+    });
+
+    res.set('Cache-Control', 'no-store');
+    res.json(appointments.map((appointment) => ({
+      id: appointment.id,
+      appointment_datetime: appointment.appointment_datetime,
+      type: appointment.type,
+      patient: appointment.Patient ? {
+        id: appointment.Patient.id,
+        first_name: appointment.Patient.first_name,
+        last_name: appointment.Patient.last_name,
+      } : null,
+    })));
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 module.exports = {
   getAllDoctors,
   getDoctorById,
@@ -388,6 +414,7 @@ module.exports = {
   deleteDoctor,
   loginDoctor,
   getDoctorDashboard,
+  getDoctorPendingRequests,
   photoUrlFor,
   DOCTOR_PHOTO_FOLDER,
 };

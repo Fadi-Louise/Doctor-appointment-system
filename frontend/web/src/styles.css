@@ -246,6 +246,20 @@ a { color: var(--navy); }
   border-bottom-color: var(--gold);
 }
 
+.nav-links a.bell-btn {
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 0;
+  color: var(--gold-light);
+  text-decoration: none;
+}
+
+.nav-links a.bell-btn:hover {
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--gold-light);
+}
+
 .nav-links button.btn { color: inherit; }
 
 /* Language switch: a sliding pill, always laid out left-to-right so the knob position is stable */
@@ -392,6 +406,7 @@ a { color: var(--navy); }
   .nav-links a.nav-cta { width: auto; justify-content: center; }
   .nav-links button.btn { align-self: center; justify-self: start; min-height: 2.8rem; }
   .nav-links .bell-wrap { position: relative; align-self: center; justify-self: start; grid-column: 1 / -1; width: 2.1rem; }
+  .nav-links .bell-wrap a.bell-btn { width: 2.1rem; min-height: 2.1rem; justify-content: center; }
   .nav-links .bell-panel { top: auto; bottom: calc(100% + 0.5rem); inset-inline-start: 0; inset-inline-end: auto; width: min(22rem, calc(100vw - 3.5rem)); }
 }
 
@@ -2620,6 +2635,35 @@ button.btn:disabled,
 .nav-links .bell-panel a.bell-all:hover { background: var(--navy-soft); color: var(--gold-light); }
 .bell-empty { margin: 0.4rem 0 0.9rem; }
 
+.dashboard-notifications { margin-block: 1rem; scroll-margin-top: 1rem; }
+.dashboard-notifications-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.dashboard-notifications-header .dash-heading { margin: 0; }
+.dashboard-notifications-count {
+  min-width: 1.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--gold-light);
+  color: var(--navy);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+}
+.dashboard-notification-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.dashboard-notification-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--ivory);
+}
+.dashboard-notification-copy { display: grid; gap: 0.15rem; min-width: 0; }
+.dashboard-notification-copy strong { overflow-wrap: anywhere; }
+.dashboard-notification-copy small { color: var(--muted); }
+.dashboard-notification-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+
 .notice-bar {
   background: var(--gold-light);
   color: var(--navy);
@@ -2654,6 +2698,8 @@ button.btn:disabled,
     width: min(22rem, calc(100vw - 3.5rem));
     max-height: calc(100vh - 7rem);
   }
+  .dashboard-notification-item { align-items: flex-start; }
+  .dashboard-notification-actions { flex-wrap: wrap; justify-content: flex-end; }
 }
 
 @media print {

@@ -16,6 +16,7 @@ const { getAllDoctors,
     deleteDoctor,
     loginDoctor,
     getDoctorDashboard,
+    getDoctorPendingRequests,
     DOCTOR_PHOTO_FOLDER } = require('../services/doctor.services');
 
 const { getDoctorBookingQr } = require('../services/qr.services');
@@ -31,6 +32,7 @@ const router = express.Router();
 router.get('/', requireRole(), getAllDoctors);
 router.get('/account/:id', requireOwner(['doctor', idFrom]), getDoctorById);
 router.get('/dashboard/:id', requireOwner(['doctor', idFrom]), getDoctorDashboard);
+router.get('/dashboard/:id/pending', requireOwner(['doctor', idFrom]), getDoctorPendingRequests);
 router.get('/booking-qr/:id', requireOwner(['doctor', idFrom]), getDoctorBookingQr);
 router.get('/name/:first_name/:last_name', requireRole(), getDoctorByName);
 router.get('/phone/:phone_number', requireRole(), getDoctorByPhoneNumber);
