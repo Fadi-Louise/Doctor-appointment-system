@@ -75,6 +75,7 @@ const bookings = require("./routes/booking.route");
 const publicApi = require("./routes/public.route");
 const authApi = require("./routes/auth.route");
 const adminApi = require("./routes/adminApi.route");
+const secretaryApi = require("./routes/secretary.route");
 
 // API routes
 app.use('/api/auth', authApi);
@@ -86,6 +87,7 @@ app.use("/api/appointments", appointments);
 app.use("/api/records", medicalRecords);
 app.use("/api/public", publicApi);
 app.use('/api/admin', adminApi);
+app.use('/api/secretary', secretaryApi);
 
 // Public booking pages
 app.use('/book', bookings);

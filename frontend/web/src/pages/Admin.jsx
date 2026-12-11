@@ -20,7 +20,7 @@ function generatePassword() {
 import HospitalPhotosPanel from './HospitalPhotosPanel.jsx';
 import { AppointmentsPanel, LogsPanel, PatientsAdminPanel, SurgeriesAdminPanel } from './AdminPanels.jsx';
 
-const ADMIN_TABS = ['doctors', 'appointments', 'patients', 'surgeries', 'photos', 'logs'];
+const ADMIN_TABS = ['doctors', 'secretaries', 'appointments', 'patients', 'surgeries', 'photos', 'logs'];
 
 const EMPTY_DOCTOR = {
   first_name: '',
@@ -85,7 +85,7 @@ export default function Admin() {
     return <section className="container section"><p className="alert" role="alert">{t('admin.loadError')}</p></section>;
   }
 
-  const { doctors, appointments, specialties, addresses, patients, surgeryTypes } = state.data;
+  const { doctors, appointments, specialties, addresses, patients, surgeryTypes, secretaries } = state.data;
 
   return (
     <section className="container section">
@@ -152,7 +152,7 @@ export default function Admin() {
                 </tr>
               </thead>
               <tbody>
-                {doctors.length === 0 && <tr><td colSpan={5} className="empty-cell">{t('admin.noDoctors')}</td></tr>}}
+                {doctors.length === 0 && <tr><td colSpan={5} className="empty-cell">{t('admin.noDoctors')}</td></tr>}
                 {doctors.map((doctor) => (
                   <DoctorRow
                     key={doctor.id}
@@ -170,6 +170,19 @@ export default function Admin() {
             </table>
           </div>
         </>
+      )}
+
+      {tab === 'secretaries' && (
+        <SecretariesPanel
+          secretaries={secretaries}
+          onCreate={(body) => run('POST', '/api/admin/secretaries', body, 'admin.secretaryCreated')}
+          onSave={(secretary, body) => run('PUT', `/api/admin/secretaries/${secretary.id}`, body, 'admin.secretarySaved')}
+          onPassword={(secretary, password) => run('POST', `/api/admin/secretaries/${secretary.id}/password`, { password }, 'admin.secretaryPasswordUpdated')}
+          onRemove={(secretary) => {
+            if (!window.confirm(t('admin.secretaryRemoveConfirm'))) return;
+            run('DELETE', `/api/admin/secretaries/${secretary.id}`, undefined, 'admin.secretaryRemoved');
+          }}
+        />
       )}
 
       {tab === 'appointments' && <AppointmentsPanel appointments={appointments} run={run} />}
@@ -379,6 +392,190 @@ function DoctorRow({ doctor, addresses, onSave, onPassword, onRemove }) {
           </form>
         </td>
       </tr>
+    );
+  }
+
+  function SecretariesPanel({ secretaries, onCreate, onSave, onPassword, onRemove }) {
+    const { t, lang } = useLanguage();
+    const [form, setForm] = useState({ first_name: '', last_name: '', username: '', password: '' });
+    const [submitting, setSubmitting] = useState(false);
+
+    const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+    const submit = async (event) => {
+      event.preventDefault();
+      setSubmitting(true);
+      if (await onCreate(form)) setForm({ first_name: '', last_name: '', username: '', password: '' });
+      setSubmitting(false);
+    };
+
+    return (
+      <>
+        <form className="card booking-form admin-secretary-create" onSubmit={submit}>
+          <h2>{t('admin.secretaryCreateTitle')}</h2>
+          <p className="muted">{t('admin.secretaryLead')}</p>
+          <div className="form-row">
+            <label>
+              {t('admin.firstName')}
+              <input name="first_name" value={form.first_name} onChange={update} maxLength={200} required />
+            </label>
+            <label>
+              {t('admin.lastName')}
+              <input name="last_name" value={form.last_name} onChange={update} maxLength={200} required />
+            </label>
+          </div>
+          <div className="form-row">
+            <label>
+              {t('admin.username')}
+              <input
+                name="username"
+                dir="ltr"
+                autoCapitalize="none"
+                autoComplete="username"
+                value={form.username}
+                onChange={update}
+                minLength={3}
+                maxLength={40}
+                pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}"
+                required
+              />
+            </label>
+            <label>
+              {t('login.password')}
+              <PasswordInput
+                name="password"
+                autoComplete="new-password"
+                value={form.password}
+                onChange={update}
+                minLength={8}
+                pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}"
+                title={t('admin.passwordRules')}
+                required
+              />
+            </label>
+          </div>
+          <small className="muted">{t('admin.passwordRules')} {t('admin.secretaryPasswordShare')}</small>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? t('admin.creating') : t('admin.secretaryCreate')}
+          </button>
+        </form>
+
+        <h2 className="dash-heading">{t('admin.secretariesTitle')}</h2>
+        {secretaries.length ? (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t('admin.name')}</th>
+                  <th>{t('admin.username')}</th>
+                  <th>{t('admin.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {secretaries.map((secretary) => (
+                  <SecretaryRow
+                    key={secretary.id}
+                    secretary={secretary}
+                    lang={lang}
+                    onSave={(body) => onSave(secretary, body)}
+                    onPassword={(password) => onPassword(secretary, password)}
+                    onRemove={() => onRemove(secretary)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="muted">{t('admin.secretaryNoAccounts')}</p>}
+      </>
+    );
+  }
+
+  function SecretaryRow({ secretary, lang, onSave, onPassword, onRemove }) {
+    const { t } = useLanguage();
+    const [edit, setEdit] = useState(null);
+    const [resetting, setResetting] = useState(false);
+    const [password, setPassword] = useState('');
+    const [saving, setSaving] = useState(false);
+
+    const submitEdit = async (event) => {
+      event.preventDefault();
+      setSaving(true);
+      if (await onSave(edit)) setEdit(null);
+      setSaving(false);
+    };
+
+    const submitPassword = async (event) => {
+      event.preventDefault();
+      setSaving(true);
+      if (await onPassword(password)) {
+        setPassword('');
+        setResetting(false);
+      }
+      setSaving(false);
+    };
+
+    if (edit) {
+      const update = (event) => setEdit((current) => ({ ...current, [event.target.name]: event.target.value }));
+      return (
+        <tr>
+          <td colSpan={3}>
+            <form className="admin-edit-row" onSubmit={submitEdit}>
+              <input name="first_name" aria-label={t('admin.firstName')} value={edit.first_name} onChange={update} maxLength={200} required />
+              <input name="last_name" aria-label={t('admin.lastName')} value={edit.last_name} onChange={update} maxLength={200} required />
+              <input name="username" dir="ltr" aria-label={t('admin.username')} value={edit.username} onChange={update} minLength={3} maxLength={40} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" required />
+              <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>{t('admin.save')}</button>
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setEdit(null)}>{t('admin.cancel')}</button>
+            </form>
+          </td>
+        </tr>
+      );
+    }
+
+    return (
+      <>
+        <tr>
+          <td>{personName(secretary, lang)}</td>
+          <td dir="ltr"><code>{secretary.username}</code></td>
+          <td className="admin-actions">
+            <button type="button" className="btn btn-sm btn-secondary" aria-expanded={resetting} onClick={() => setResetting((value) => !value)}>
+              {t('admin.resetPassword')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={() => setEdit({ first_name: secretary.first_name, last_name: secretary.last_name, username: secretary.username })}
+            >
+              {t('admin.edit')}
+            </button>
+            <button type="button" className="btn btn-sm btn-danger" onClick={onRemove}>{t('admin.remove')}</button>
+          </td>
+        </tr>
+        {resetting && (
+          <tr>
+            <td colSpan={3}>
+              <form className="reset-panel" onSubmit={submitPassword}>
+                <strong>{t('admin.secretaryResetFor')} {personName(secretary, lang)}</strong>
+                <div className="reset-controls">
+                  <PasswordInput
+                    aria-label={t('admin.newPassword')}
+                    placeholder={t('admin.newPassword')}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    minLength={8}
+                    pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}"
+                    title={t('admin.passwordRules')}
+                    required
+                  />
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => setPassword(generatePassword())}>{t('admin.generate')}</button>
+                  <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>{t('admin.setPassword')}</button>
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => { setResetting(false); setPassword(''); }}>{t('admin.cancel')}</button>
+                </div>
+                <small className="muted">{t('admin.passwordRules')} {t('admin.secretaryPasswordShare')}</small>
+              </form>
+            </td>
+          </tr>
+        )}
+      </>
     );
   }
 

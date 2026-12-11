@@ -4,6 +4,7 @@ import { useApi } from '../api.js';
 import DoctorAvatar, { doctorName } from '../components/DoctorAvatar.jsx';
 import { arabicOr, specialtyName } from '../localize.js';
 import { SurgeryFacts, localized } from './Surgery.jsx';
+import hospitalPhoto from '../assets/medico-surgical-hospital.png';
 
 const FEATURES = [
   { key: 'f1', icon: '⏱' },
@@ -12,8 +13,12 @@ const FEATURES = [
 ];
 
 const HOSPITAL_TOPICS = ['services', 'team', 'health', 'facilities', 'visitors', 'events'];
-const SITE_CAPABILITIES = ['responsive', 'directory', 'booking', 'management', 'reports', 'bilingual'];
-const PREVIEW_TILES = ['doctors', 'specialties', 'appointments', 'surgeries'];
+const HOSPITAL_CONTENT = [
+  { key: 'news', path: '/news' },
+  { key: 'conferences', path: '/conferences' },
+  { key: 'materials', path: '/materials' },
+  { key: 'careers', path: '/careers' },
+];
 
 const STEPS = ['step1', 'step2', 'step3'];
 
@@ -24,32 +29,52 @@ export default function Home() {
   const surgeries = useApi('/api/public/surgeries', { refreshIntervalMs: 30000 });
   const specialties = useApi('/api/public/specialties', { refreshIntervalMs: 30000 });
   const gallery = photos.data ?? [];
+  const displayGallery = gallery.length > 0
+    ? gallery
+    : [{ id: 'medico-hospital', url: hospitalPhoto, caption: t('home.galleryHospital') }];
   const heroPhoto = gallery[0];
   const doctorList = doctors.data ?? [];
   const specialtyList = specialties.data ?? [];
   const surgeryList = surgeries.data ?? [];
   const surgeryPhoto = gallery[1] ?? gallery[0];
+  const surgeryImage = surgeryPhoto?.url || hospitalPhoto;
 
   return (
     <>
-      <section
-        className={`hero${heroPhoto ? ' hero-photo' : ''}`}
-        style={heroPhoto ? { backgroundImage: `url("${heroPhoto.url}")` } : undefined}
-      >
-        <div className="container hero-inner">
-          <p className="eyebrow">{t('home.eyebrow')}</p>
-          <h1>{t('home.title')}</h1>
-          <p className="lead">{t('home.lead')}</p>
-          <div className="cta-row">
-            <Link to="/doctors" className="btn btn-primary btn-lg">{t('home.viewDoctors')}</Link>
-            <Link to="/surgery" className="btn btn-secondary btn-lg">{t('home.surgeryCta')}</Link>
+      <section className="hero hero-photo">
+        <img className="hero-background-image" src={heroPhoto?.url || hospitalPhoto} alt={heroPhoto?.caption || t('home.photoAlt')} />
+        <div className="hero-photo-shade" aria-hidden="true" />
+        <div className="container hero-content">
+          <div className="hero-inner">
+            <p className="eyebrow">{t('home.eyebrow')}</p>
+            <h1>{t('home.title')}</h1>
+            <p className="lead">{t('home.lead')}</p>
+            <div className="cta-row">
+              <Link to="/doctors" className="btn btn-primary btn-lg">{t('home.viewDoctors')}</Link>
+              <Link to="/surgery" className="btn btn-secondary btn-lg">{t('home.surgeryCta')}</Link>
+            </div>
+            <ul className="hero-stats">
+              <li><strong>{doctorList.length}</strong><span>{t('home.statDoctors')}</span></li>
+              <li><strong>{specialtyList.length}</strong><span>{t('home.statSpecialties')}</span></li>
+              <li><strong>{surgeryList.length}</strong><span>{t('home.statSurgeries')}</span></li>
+            </ul>
           </div>
-          <ul className="hero-stats">
-            <li><strong>{doctorList.length}</strong><span>{t('home.statDoctors')}</span></li>
-            <li><strong>{specialtyList.length}</strong><span>{t('home.statSpecialties')}</span></li>
-            <li><strong>{surgeryList.length}</strong><span>{t('home.statSurgeries')}</span></li>
-          </ul>
         </div>
+      </section>
+
+      <section className="container section home-gallery-section">
+        <header className="home-gallery-heading">
+          <h2 className="section-title">{t('home.gallery')}</h2>
+          <p className="section-lead">{t('home.galleryLead')}</p>
+        </header>
+        <ul className={`gallery-grid${displayGallery.length === 1 ? ' is-single' : ''}`}>
+          {displayGallery.map((photo) => (
+            <li key={photo.id} className="gallery-item">
+              <img src={photo.url} alt={photo.caption || t('home.photoAlt')} loading="lazy" />
+              {photo.caption && <span className="gallery-caption">{photo.caption}</span>}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="container section">
@@ -85,44 +110,29 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="digital-showcase-band">
-        <div className="container section digital-showcase">
-          <div className="digital-preview" dir={lang === 'ar' ? 'rtl' : 'ltr'} aria-hidden="true">
-            <div className="digital-browser-bar">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div className="digital-preview-screen">
-              <div className="digital-preview-hero">
-                <span>{t('home.preview.eyebrow')}</span>
-                <strong>{t('home.preview.title')}</strong>
-                <i />
-              </div>
-              <div className="digital-preview-grid">
-                {PREVIEW_TILES.map((tile) => (
-                  <div className="digital-preview-tile" key={tile}>
-                    <span className="digital-preview-icon" />
-                    <span>{t(`home.preview.${tile}`)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="digital-showcase-copy" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-            <p className="digital-showcase-eyebrow">{t('home.digitalEyebrow')}</p>
-            <h2 className="section-title">{t('home.digitalTitle')}</h2>
-            <p className="section-lead">{t('home.digitalLead')}</p>
-            <h3>{t('home.digitalContents')}</h3>
-            <ul className="digital-capability-list">
-              {SITE_CAPABILITIES.map((capability) => (
-                <li key={capability}>
-                  <span className="digital-capability-check" aria-hidden="true">✓</span>
-                  <span>{t(`home.digital.${capability}`)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+      <section className="hospital-content-band">
+        <div className="container section">
+          <header className="hospital-overview-heading">
+            <p className="hospital-overview-eyebrow">{t('home.contentEyebrow')}</p>
+            <h2 className="section-title">{t('home.contentTitle')}</h2>
+            <p className="section-lead">{t('home.contentLead')}</p>
+          </header>
+          <ul className="hospital-content-grid">
+            {HOSPITAL_CONTENT.map(({ key, path }, index) => (
+              <li key={key}>
+                <Link className="hospital-content-card" to={path}>
+                  <span className={`hospital-content-number${index % 2 ? ' is-teal' : ''}`} aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="hospital-content-copy">
+                    <strong>{t(`home.content.${key}Title`)}</strong>
+                    <span>{t(`home.content.${key}Text`)}</span>
+                    <span className="hospital-content-action">{t('home.contentExplore')} <b aria-hidden="true">→</b></span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -153,15 +163,15 @@ export default function Home() {
       {surgeryList.length > 0 && (
         <section className="surgery-band">
           <div className="container">
-            <div className="section-head">
-              <div>
+            <div className="surgery-feature">
+              <div className="surgery-feature-copy">
                 <h2 className="section-title on-dark">{t('home.surgeryTitle')}</h2>
                 <p className="section-lead on-dark">{t('home.surgeryLead')}</p>
+                <Link to="/surgery" className="btn btn-primary">{t('home.surgeryAll')}</Link>
               </div>
-              <Link to="/surgery" className="btn btn-primary">{t('home.surgeryAll')}</Link>
+              <img className="surgery-photo" src={surgeryImage} alt={surgeryPhoto?.caption || t('home.photoAlt')} loading="lazy" />
             </div>
-            <div className={`surgery-showcase${surgeryPhoto ? ' has-photo' : ''}`}>
-              {surgeryPhoto && <img className="surgery-photo" src={surgeryPhoto.url} alt={surgeryPhoto.caption || t('home.photoAlt')} loading="lazy" />}
+            <div className="surgery-showcase">
               <div className="surgery-grid">
                 {surgeryList.slice(0, 6).map((surgery) => (
                   <article key={surgery.slug} className="card surgery-card">
@@ -202,27 +212,19 @@ export default function Home() {
         )}
         {specialtyList.length > 0 && (
           <ul className="specialty-grid">
-            {specialtyList.map((item) => (
-              <li key={item.id} className="card specialty-card">{specialtyName(item, lang)}</li>
+            {specialtyList.map((item, index) => (
+              <li key={item.id}>
+                <Link to={`/departments/${encodeURIComponent(item.id)}`} className="specialty-card">
+                  <span className="specialty-card-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                  <strong>{specialtyName(item, lang)}</strong>
+                  <span className="specialty-card-description">{t('departments.cardLead')}</span>
+                  <span className="specialty-card-action">{t('departments.explore')} <b aria-hidden="true">→</b></span>
+                </Link>
+              </li>
             ))}
           </ul>
         )}
       </section>
-
-      {gallery.length > 0 && (
-        <section className="container section">
-          <h2 className="section-title">{t('home.gallery')}</h2>
-          <p className="section-lead">{t('home.galleryLead')}</p>
-          <ul className="gallery-grid">
-            {gallery.map((photo) => (
-              <li key={photo.id} className="gallery-item">
-                <img src={photo.url} alt={photo.caption || t('home.photoAlt')} loading="lazy" />
-                {photo.caption && <span className="gallery-caption">{photo.caption}</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section className="container section">
         <div className="cta-band">

@@ -48,6 +48,16 @@ CREATE TABLE IF NOT EXISTS `doctors` (
   CONSTRAINT `doctors_clinic_address_fk` FOREIGN KEY (`clinic_address_id`) REFERENCES `addresses` (`id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `secretaries` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `first_name` VARCHAR(200) NOT NULL,
+  `last_name` VARCHAR(200) NOT NULL,
+  `username` VARCHAR(40) NOT NULL,
+  `password` VARCHAR(200) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `secretaries_username_unique` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `doctor_specialties` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `doctor_id` INT NOT NULL,
@@ -198,6 +208,17 @@ INSERT INTO `specialties` (`id`, `name`) VALUES
   (2, 'Dermatology'),
   (3, 'Orthopedics');
 
+INSERT INTO `specialties` (`name`, `name_ar`) VALUES
+  ('General Surgery', 'جراحة عامة'),
+  ('Plastic Surgery', 'جراحة تجميلية'),
+  ('Urology', 'جراحة بولية'),
+  ('Radiology', 'الأشعة'),
+  ('Ophthalmology', 'طب العيون'),
+  ('Otorhinolaryngology', 'أنف وأذن وحنجرة'),
+  ('Neurosurgery', 'جراحة عصبية'),
+  ('Intensive Care', 'العناية المشددة'),
+  ('Pediatrics', 'أمراض الأطفال');
+
 -- SURGERY_SEED_START
 INSERT INTO `surgery_types` (`specialty_id`, `slug`, `icon`, `name_en`, `name_ar`, `summary_en`, `summary_ar`, `anesthesia_en`, `anesthesia_ar`, `preparation_en`, `preparation_ar`, `recovery_en`, `recovery_ar`, `duration_minutes`, `hospital_stay_days`) VALUES
   ((SELECT `id` FROM `specialties` WHERE `name` = 'Cardiology'), 'coronary-bypass', '❤️', 'Coronary artery bypass', 'جراحة تجاوز الشريان التاجي', 'Restores blood flow to the heart by bypassing blocked coronary arteries with healthy vessels.', 'تعيد تدفق الدم إلى القلب عبر تجاوز الشرايين التاجية المسدودة باستخدام أوعية سليمة.', 'General anesthesia', 'تخدير عام', 'Fast for 8 hours, stop blood thinners as instructed, bring your recent heart tests and medication list.', 'الصيام 8 ساعات، وإيقاف مميعات الدم حسب التعليمات، وإحضار فحوص القلب الأخيرة وقائمة الأدوية.', 'About 7 days in hospital, then 6 to 12 weeks of gradual recovery with cardiac rehabilitation.', 'حوالي 7 أيام في المستشفى ثم 6 إلى 12 أسبوعاً من التعافي التدريجي مع إعادة التأهيل القلبي.', 240, 7),
@@ -237,6 +258,6 @@ INSERT INTO `appointments` (`id`, `patient_id`, `doctor_id`, `appointment_dateti
 -- Arabic names shown when the site language is Arabic (backend/db/migrate-arabic-names.js does the same for existing databases)
 UPDATE `specialties` SET `name_ar` = 'أمراض القلب' WHERE `name` = 'Cardiology';
 UPDATE `specialties` SET `name_ar` = 'الأمراض الجلدية' WHERE `name` = 'Dermatology';
-UPDATE `specialties` SET `name_ar` = 'جراحة العظام' WHERE `name` = 'Orthopedics';
+UPDATE `specialties` SET `name_ar` = 'جراحة عظمية' WHERE `name` = 'Orthopedics';
 UPDATE `doctors` SET `first_name_ar` = 'جون', `last_name_ar` = 'دو', `degrees_ar` = 'دكتوراه في الطب، زميل الكلية الأمريكية لأمراض القلب', `bio_ar` = 'استشاري أمراض القلب بخبرة 20 عامًا.' WHERE `slug` = 'dr-john-doe';
 UPDATE `doctors` SET `first_name_ar` = 'أليس', `last_name_ar` = 'سميث', `degrees_ar` = 'دكتوراه في الطب، ماجستير في الأمراض الجلدية', `bio_ar` = 'أخصائية في الأمراض الجلدية والتجميل الجلدي.' WHERE `slug` = 'dr-alice-smith';

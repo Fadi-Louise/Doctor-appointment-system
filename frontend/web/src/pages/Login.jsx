@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n.jsx';
 import { postJson } from '../api.js';
 import PasswordInput from '../components/PasswordInput.jsx';
 
-// Doctors and the admin sign in here. Patients only book, so they have no login.
+// Hospital staff sign in here. Patients only book, so they have no login.
 export default function Login() {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -18,7 +18,12 @@ export default function Login() {
     setStatus({ submitting: true, error: false });
     const response = await postJson('/api/doctors/login', form);
     if (response.ok && response.data.redirect) {
-      navigate(response.data.role === 'admin' ? '/admin' : '/dashboard');
+      const destination = response.data.role === 'admin'
+        ? '/admin'
+        : response.data.role === 'secretary'
+          ? '/secretary'
+          : '/dashboard';
+      navigate(destination);
       return;
     }
     setStatus({ submitting: false, error: true });

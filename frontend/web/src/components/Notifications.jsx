@@ -204,7 +204,9 @@ export function NotificationBell() {
               ))}
             </ul>
           )}
-          <Link to={listFor(role)} className="bell-all" onClick={() => setOpen(false)}>{t('bell.viewAll')}</Link>
+          {role === 'admin' && (
+            <Link to={listFor(role)} className="bell-all" onClick={() => setOpen(false)}>{t('bell.viewAll')}</Link>
+          )}
         </div>
       )}
     </div>

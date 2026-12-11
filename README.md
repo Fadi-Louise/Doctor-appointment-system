@@ -44,6 +44,8 @@ To use this API:
     ADMIN_USERNAME=admin
     ADMIN_EMAIL=admin@example.com
     ADMIN_PASSWORD_HASH=bcrypt-hash-of-admin-password
+    SECRETARY_USERNAME=secretary
+    SECRETARY_PASSWORD_HASH=bcrypt-hash-of-secretary-password
     ```
 
     The server will not start without `JWT_SECRET`. Create the database by importing `database/hospital_booking.sql`. Set `DB_SYNC=true` only if you want Sequelize to create missing tables from the models instead (it is off by default, because the SQL file already defines the schema).
@@ -53,12 +55,16 @@ To use this API:
 6. If your database was created before surgery booking, run `node db/migrate-surgery.js` once from `backend/`. It creates the `surgery_types` table, adds `type` and `surgery_type_id` to `appointments`, and loads the catalog of 9 surgeries (English and Arabic). It is safe to run again.
 6a. If your database was created before username sign-in, run `node db/migrate-username.js` once from `backend/` (in Docker: `docker compose exec -T backend node db/migrate-username.js`). It adds `doctors.username` (unique) and fills it from each doctor's name, for example `john.doe`. It is safe to run again.
 6b. If your database was created before Arabic names, run `node db/migrate-arabic-names.js` once from `backend/` (in Docker: `docker compose exec -T backend node db/migrate-arabic-names.js`). It adds the optional Arabic columns for doctor names, degrees and bio and for specialty names, and fills them for the two sample doctors and three sample specialties. It is safe to run again.
+6c. If your database was created before the expanded department directory, run `node db/migrate-specialties.js` once from `backend/` (in Docker: `docker compose exec -T backend node db/migrate-specialties.js`). It adds the hospital's listed departments without creating procedure offerings. It is safe to run again.
+6d. If your database was created before manager-created secretary accounts, run `node db/migrate-secretaries.js` once from `backend/` (in Docker: `docker compose run --rm backend node db/migrate-secretaries.js`). It creates the secretary account table. It is safe to run again.
 7. Start the server from `backend/` with `npm start`.
 
 ## Authentication and Access Control
 
 - Doctor login (`/api/doctors/login`) sets an httpOnly `access_token` cookie. Doctors sign in with a **username** (default `first.last`, editable by the admin; the email is still accepted) and cannot sign up; their accounts are created by the creator. The admin resets a doctor's password in Admin → Doctors → **Reset password** (it can generate a strong one). API clients can instead send `Authorization: Bearer <token>`. Patients have no accounts: they book on the public site.
 - Admin login uses the same login endpoint with `ADMIN_USERNAME` (default `admin`; `ADMIN_EMAIL` also works) and the password that matches `ADMIN_PASSWORD_HASH`. It redirects to the admin dashboard at `http://localhost:8080/app/admin`; an **Admin** link also appears in the navigation once signed in as admin. The admin has no database row, so it cannot be used as a patient or doctor.
+- Secretary login uses the same endpoint with `SECRETARY_USERNAME` (default `secretary`) and the password matching `SECRETARY_PASSWORD_HASH`. The secretary account is disabled until a hash is configured; it redirects to `/app/secretary`. The secretary dashboard can review appointment contact/scheduling details across clinics, book open slots for existing or new patients, and accept or decline pending requests. It does not expose medical records or appointment reasons.
+- The hospital manager creates secretary profiles in Admin → **Secretaries** with a name, username and password. Passwords are stored as bcrypt hashes; the manager can edit the profile, reset its password, or remove it. The environment-configured secretary login remains available as a fallback.
 - Admin dashboard (`/app/admin`, admin only, backed by `GET /api/admin/overview`) has tabs for:
   - **Doctors:** create accounts with a temporary password, reset passwords, edit name, phone and clinic, remove doctors, and manage specialties and clinics.
   - **Appointments:** see every appointment, change its status, delete it.
@@ -75,6 +81,7 @@ To use this API:
   - **Public:** doctor directory with degrees, bio and photo, specialties, each doctor's open and taken times per day, hospital gallery, and public booking.
   - **Owner or admin:** a doctor's own account, profile, photo, dashboard and records.
   - **Admin only:** creating or deleting doctors, specialty, address, and doctor-specialty changes, appointment deletes, and hospital gallery changes.
+  - **Secretary only:** read-only patient and appointment scheduling information, booking into a doctor's published open slots, and deciding pending requests. Medical records and clinical appointment reasons are excluded.
 - Unauthenticated requests get `401`. Requests from the wrong role or a non-owner get `403`.
 - Login failures return the same `401 Invalid email or password` for unknown emails and wrong passwords, so accounts cannot be enumerated.
 - Security headers come from `helmet` with a Content Security Policy that allows only this app and the listed CDNs. State-changing requests whose `Origin` host differs from `Host` get `403`.

@@ -1,11 +1,12 @@
 const Doctor = require("../models/doctor");
+const Secretary = require("../models/secretary");
 const Address = require("../models/address");
 const Specialty = require("../models/specialty");
 const DoctorSpecialty = require("../models/doctor_specialties");
 const Appointment = require("../models/appointment");
 const Patient = require("../models/patient");
 const SurgeryType = require("../models/surgeryType");
-const { finishSession, verifyAdminCredentials } = require("../utils/auth");
+const { finishSession, verifyAdminCredentials, verifySecretaryCredentials } = require("../utils/auth");
 const bcrypt = require('bcrypt');
 const { audit } = require('../utils/audit');
 const { removeUploadedFile } = require('../utils/uploads');
@@ -235,6 +236,23 @@ const loginDoctor = async (req, res) => {
     if (await verifyAdminCredentials(identifier, password)) {
       await audit(req, 'admin.login', { actor: { role: 'admin' } });
       return finishSession(req, res, { role: 'admin', username: identifier }, '/app/admin');
+    }
+
+    const secretary = identifier
+      ? await Secretary.findOne({ where: { username: identifier.toLowerCase() } })
+      : null;
+    if (secretary && typeof password === 'string' && await bcrypt.compare(password, secretary.password)) {
+      await audit(req, 'secretary.login', { actor: { role: 'secretary', id: secretary.id } });
+      return finishSession(req, res, {
+        id: secretary.id,
+        role: 'secretary',
+        username: secretary.username,
+      }, '/app/secretary');
+    }
+
+    if (await verifySecretaryCredentials(identifier, password)) {
+      await audit(req, 'secretary.login', { actor: { role: 'secretary' } });
+      return finishSession(req, res, { role: 'secretary', username: identifier }, '/app/secretary');
     }
 
     const doctor = identifier

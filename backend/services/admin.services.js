@@ -1,5 +1,6 @@
 const { body } = require('express-validator');
 const Doctor = require('../models/doctor');
+const Secretary = require('../models/secretary');
 const Address = require('../models/address');
 const Patient = require('../models/patient');
 const Appointment = require('../models/appointment');
@@ -24,7 +25,7 @@ const passwordRules = [
 
 // Every doctor, patient, appointment, specialty and address; password hashes are never returned
 const loadOverview = async () => {
-  const [doctors, patients, appointments, specialties, addresses, surgeryTypes] = await Promise.all([
+  const [doctors, patients, appointments, specialties, addresses, surgeryTypes, secretaries] = await Promise.all([
     Doctor.findAll({ attributes: { exclude: ['password'] }, include: [Address], order: [['last_name', 'ASC']] }),
     Patient.findAll({ attributes: { exclude: ['password'] }, order: [['last_name', 'ASC']] }),
     Appointment.findAll({
@@ -39,8 +40,9 @@ const loadOverview = async () => {
     Specialty.findAll({ order: [['name', 'ASC']] }),
     Address.findAll(),
     SurgeryType.findAll({ order: [['id', 'ASC']] }),
+    Secretary.findAll({ attributes: { exclude: ['password'] }, order: [['last_name', 'ASC'], ['first_name', 'ASC']] }),
   ]);
-  return { doctors, patients, appointments, specialties, addresses, surgeryTypes };
+  return { doctors, patients, appointments, specialties, addresses, surgeryTypes, secretaries };
 };
 
 // Shared by the HTML and JSON handlers; returns false when the doctor does not exist
@@ -99,6 +101,122 @@ const createDoctorJson = async (req, res) => {
     }
     console.error(error);
     res.status(500).json({ error: 'Could not create the doctor' });
+  }
+};
+
+const secretaryUsernameTaken = async (username, exceptId) => {
+  const normalized = username.toLowerCase();
+  const reserved = [
+    process.env.ADMIN_USERNAME || 'admin',
+    process.env.SECRETARY_USERNAME || 'secretary',
+  ].filter(Boolean).map((value) => value.trim().toLowerCase());
+  if (reserved.includes(normalized)) return true;
+
+  const [doctor, secretary] = await Promise.all([
+    Doctor.findOne({ where: { username: normalized } }),
+    Secretary.findOne({
+      where: {
+        username: normalized,
+        ...(exceptId ? { id: { [Op.ne]: exceptId } } : {}),
+      },
+    }),
+  ]);
+  return Boolean(doctor || secretary);
+};
+
+const createSecretaryJson = async (req, res) => {
+  const first_name = typeof req.body.first_name === 'string' ? req.body.first_name.trim() : '';
+  const last_name = typeof req.body.last_name === 'string' ? req.body.last_name.trim() : '';
+  const username = typeof req.body.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+  const password = req.body.password;
+
+  if (!first_name || first_name.length > 200 || !last_name || last_name.length > 200) {
+    return invalid(res, 'First and last name are required and must be 200 characters or fewer');
+  }
+  if (!USERNAME_PATTERN.test(username)) {
+    return invalid(res, 'Username must be 3-40 characters: letters, digits, dots, dashes or underscores');
+  }
+  if (typeof password !== 'string' || password.length < 8) return invalid(res, 'A valid password is required');
+
+  try {
+    if (await secretaryUsernameTaken(username)) return res.status(409).json({ error: 'This username is already taken or reserved' });
+    const secretary = await Secretary.create({ first_name, last_name, username, password });
+    await audit(req, 'secretary.create', { actor: req.user, target: { type: 'secretary', id: secretary.id } });
+    res.status(201).json({ id: secretary.id, username: secretary.username });
+  } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') return res.status(409).json({ error: 'This username is already taken' });
+    console.error(error);
+    res.status(500).json({ error: 'Could not create the secretary account' });
+  }
+};
+
+const updateSecretaryJson = async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return invalid(res, 'Invalid secretary id');
+
+  try {
+    const secretary = await Secretary.findByPk(id);
+    if (!secretary) return res.status(404).json({ error: 'Secretary not found' });
+
+    const changes = {};
+    for (const key of ['first_name', 'last_name']) {
+      if (typeof req.body[key] === 'string') {
+        const value = req.body[key].trim();
+        if (!value || value.length > 200) return invalid(res, 'First and last name are required and must be 200 characters or fewer');
+        changes[key] = value;
+      }
+    }
+    if (typeof req.body.username === 'string') {
+      const username = req.body.username.trim().toLowerCase();
+      if (!USERNAME_PATTERN.test(username)) {
+        return invalid(res, 'Username must be 3-40 characters: letters, digits, dots, dashes or underscores');
+      }
+      if (await secretaryUsernameTaken(username, secretary.id)) {
+        return res.status(409).json({ error: 'This username is already taken or reserved' });
+      }
+      changes.username = username;
+    }
+
+    await secretary.update(changes);
+    await audit(req, 'secretary.update', { actor: req.user, target: { type: 'secretary', id: secretary.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    if (error.name === 'SequelizeUniqueConstraintError') return res.status(409).json({ error: 'This username is already taken' });
+    console.error(error);
+    res.status(500).json({ error: 'Could not update the secretary account' });
+  }
+};
+
+const resetSecretaryPasswordJson = async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return invalid(res, 'Invalid secretary id');
+
+  try {
+    const secretary = await Secretary.findByPk(id);
+    if (!secretary) return res.status(404).json({ error: 'Secretary not found' });
+    secretary.password = req.body.password;
+    await secretary.save();
+    await audit(req, 'secretary.password_reset', { actor: req.user, target: { type: 'secretary', id: secretary.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Could not update the secretary password' });
+  }
+};
+
+const removeSecretaryJson = async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return invalid(res, 'Invalid secretary id');
+
+  try {
+    const secretary = await Secretary.findByPk(id);
+    if (!secretary) return res.status(404).json({ error: 'Secretary not found' });
+    await secretary.destroy();
+    await audit(req, 'secretary.delete', { actor: req.user, target: { type: 'secretary', id: secretary.id } });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Could not remove the secretary account' });
   }
 };
 
@@ -267,6 +385,10 @@ module.exports = {
   passwordRules,
   getAdminOverview,
   createDoctorJson,
+  createSecretaryJson,
+  updateSecretaryJson,
+  resetSecretaryPasswordJson,
+  removeSecretaryJson,
   resetDoctorPasswordJson,
   removeDoctorJson,
   updateDoctorJson,

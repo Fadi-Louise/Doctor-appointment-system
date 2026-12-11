@@ -16,7 +16,7 @@ function getSecret() {
   return secret;
 }
 
-// Payload is { id, role } where role is 'doctor' or 'admin'
+// Payload is { id, role }; admin and secretary accounts are environment-configured.
 function generateToken(payload) {
   return jwt.sign(payload, getSecret(), { expiresIn: EXPIRES_IN });
 }
@@ -81,6 +81,15 @@ async function verifyAdminCredentials(identifier, password) {
   return bcrypt.compare(String(password ?? ''), adminHash);
 }
 
+async function verifySecretaryCredentials(identifier, password) {
+  const secretaryHash = process.env.SECRETARY_PASSWORD_HASH;
+  const secretaryName = (process.env.SECRETARY_USERNAME || 'secretary').trim().toLowerCase();
+  if (!secretaryHash || secretaryName !== String(identifier ?? '').trim().toLowerCase()) {
+    return false;
+  }
+  return bcrypt.compare(String(password ?? ''), secretaryHash);
+}
+
 module.exports = {
   COOKIE_NAME,
   getSecret,
@@ -91,4 +100,5 @@ module.exports = {
   finishSession,
   wantsJson,
   verifyAdminCredentials,
+  verifySecretaryCredentials,
 };
